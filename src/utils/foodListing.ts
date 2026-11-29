@@ -11,6 +11,7 @@ export type FoodIconKey =
   | 'salads'
   | 'snacks'
   | 'drinks'
+  | 'seafood'
   | 'defaultMeal';
 
 const FOOD_ICON_SOURCES: Record<FoodIconKey, any> = {
@@ -24,6 +25,7 @@ const FOOD_ICON_SOURCES: Record<FoodIconKey, any> = {
   salads: require('../../assets/placeholder/salad.png'),
   snacks: require('../../assets/placeholder/snacks_icon.png'),
   drinks: require('../../assets/placeholder/drinks_icon.png'),
+  seafood: require('../../assets/newmfc/mfc-seafood.png'),
   defaultMeal: require('../../assets/placeholder/meal_icon.png'),
 };
 
@@ -65,7 +67,8 @@ export function resolveFoodIconFromLabel(
   if (text.includes('fruit') || text.includes('veg')) return FOOD_ICON_SOURCES.fruitVeg;
   if (text.includes('dairy') || text.includes('milk')) return FOOD_ICON_SOURCES.dairy;
   if (text.includes('scrap') && text.includes('meat')) return FOOD_ICON_SOURCES.meat;
-  if (text.includes('meat')) return FOOD_ICON_SOURCES.meat;
+  if (text.includes('seafood') || text.includes('fish')) return FOOD_ICON_SOURCES.seafood;
+  if (text.includes('meat') || text.includes('poultry')) return FOOD_ICON_SOURCES.meat;
   if (text.includes('prepared') || text.includes('meal')) return FOOD_ICON_SOURCES.preparedMeals;
   return FOOD_ICON_SOURCES.defaultMeal;
 }

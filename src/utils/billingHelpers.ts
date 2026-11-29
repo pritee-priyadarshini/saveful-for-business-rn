@@ -218,7 +218,7 @@ export function resolveCurrentPlanRef(
 /**
  * How a plan relates to the one the org is already on.
  * - SWITCH: Make Food Count ↔ Saveful Connect, or another plan at the same
- *   price — takes effect at the period end.
+ *   price — takes effect today, with nothing charged.
  */
 export type PlanRelation = 'CURRENT' | 'UPGRADE' | 'DOWNGRADE' | 'SWITCH' | 'NEW';
 
@@ -252,7 +252,14 @@ export function getPlanRelation(params: {
     const delta = MODULE_RANK[plan.module] - MODULE_RANK[currentPlan.module];
     if (delta > 0) return 'UPGRADE';
     if (delta < 0) return 'DOWNGRADE';
-    return 'SWITCH';
+    // MFC ↔ Connect: pricier is an upgrade, cheaper waits for renewal, same
+    // price switches today. A legacy plan's price is unknown: the preview decides.
+    if (currentPlan.priceMonthly == null) return 'SWITCH';
+    const priceDelta = (plan.priceMonthly ?? 0) - currentPlan.priceMonthly;
+    if (priceDelta > 0) return 'UPGRADE';
+    if (priceDelta < 0) return 'DOWNGRADE';
+    if (targetCycle === currentCycle) return 'SWITCH';
+    return targetCycle === 'annual' ? 'UPGRADE' : 'DOWNGRADE';
   }
 
   // A legacy plan's price is unknown here; the preview will say which way it goes.

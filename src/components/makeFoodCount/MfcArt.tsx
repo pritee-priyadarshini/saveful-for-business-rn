@@ -35,6 +35,11 @@ export type MfcArtKey =
   | 'lamb'
   | 'pork'
   | 'bakery'
+  | 'bread'
+  | 'bakedGoods'
+  | 'salads'
+  | 'snacks'
+  | 'drinks'
   | 'dairy'
   | 'seafood'
   | 'fish'
@@ -65,8 +70,13 @@ const CATEGORY_ART: Record<string, MfcArtKey> = {
   seafood: 'seafood',
   fruit_veg: 'produce',
   dairy: 'dairy',
-  bread_bakery: 'bakery',
+  bread: 'bread',
+  baked_goods: 'bakedGoods',
+  bread_bakery: 'bakedGoods',
   bakery: 'bakery',
+  salads: 'salads',
+  snacks: 'snacks',
+  drinks: 'drinks',
   prepared_meals: 'meal',
   pantry: 'pantry',
   other: 'other',
@@ -106,8 +116,12 @@ const ICON_KEY_ART: Record<string, MfcArtKey> = {
   other: 'other',
   preparedMeals: 'meal',
   fruitVeg: 'produce',
-  bread: 'bakery',
-  bakedGoods: 'bakery',
+  bread: 'bread',
+  bakedGoods: 'bakedGoods',
+  salads: 'salads',
+  snacks: 'snacks',
+  drinks: 'drinks',
+  seafood: 'seafood',
   defaultMeal: 'meal',
 };
 
@@ -721,6 +735,11 @@ const PHOTOS: Partial<Record<MfcArtKey, ImageSourcePropType>> = {
   produce: require('../../../assets/placeholder/fruit_veg_icon.png'),
   dairy: require('../../../assets/placeholder/milk_icon.png'),
   bakery: require('../../../assets/placeholder/bread_icon.png'),
+  bread: require('../../../assets/placeholder/bread_icon.png'),
+  bakedGoods: require('../../../assets/placeholder/baked_goods_icon.png'),
+  salads: require('../../../assets/placeholder/salad.png'),
+  snacks: require('../../../assets/placeholder/snacks_icon.png'),
+  drinks: require('../../../assets/placeholder/drinks_icon.png'),
   meal: require('../../../assets/placeholder/meal_icon.png'),
 };
 
@@ -737,6 +756,11 @@ const ART: Record<MfcArtKey, () => React.ReactElement> = {
   lamb: Lamb,
   pork: Pork,
   bakery: Bakery,
+  bread: Bakery,
+  bakedGoods: Bakery,
+  salads: Produce,
+  snacks: Pantry,
+  drinks: Pantry,
   dairy: Dairy,
   seafood: Seafood,
   fish: Fish,

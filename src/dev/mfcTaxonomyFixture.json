@@ -1,5 +1,5 @@
 {
-  "taxonomyVersion": "2026-11-17.1",
+  "taxonomyVersion": "2026-11-27.1",
   "limits": {
     "maxKgPerLine": 500,
     "decimals": 2
@@ -7,10 +7,64 @@
   "entries": [
     {
       "source": "OVERPRODUCTION",
+      "key": "prepared_meals",
+      "label": "Prepared Meals",
+      "imageKey": "prepared_meals",
+      "listingName": "Prepared Meals",
+      "listingIconKey": "meal",
+      "fitAllowed": true
+    },
+    {
+      "source": "OVERPRODUCTION",
+      "key": "bread",
+      "label": "Bread",
+      "imageKey": "bread",
+      "listingName": "Bread",
+      "listingIconKey": "bakery",
+      "fitAllowed": true
+    },
+    {
+      "source": "OVERPRODUCTION",
+      "key": "bread_bakery",
+      "label": "Baked Goods",
+      "imageKey": "bread_bakery",
+      "listingName": "Baked Goods",
+      "listingIconKey": "bakery",
+      "fitAllowed": true
+    },
+    {
+      "source": "OVERPRODUCTION",
+      "key": "dairy",
+      "label": "Dairy",
+      "imageKey": "dairy",
+      "listingName": "Dairy",
+      "listingIconKey": "dairy",
+      "fitAllowed": true
+    },
+    {
+      "source": "OVERPRODUCTION",
+      "key": "fruit_veg",
+      "label": "Fruit & Vegetables",
+      "imageKey": "fruit_veg",
+      "listingName": "Fruit & Vegetables",
+      "listingIconKey": "produce",
+      "fitAllowed": true
+    },
+    {
+      "source": "OVERPRODUCTION",
+      "key": "salads",
+      "label": "Salads",
+      "imageKey": "salads",
+      "listingName": "Salads",
+      "listingIconKey": "produce",
+      "fitAllowed": true
+    },
+    {
+      "source": "OVERPRODUCTION",
       "key": "meat_poultry",
       "label": "Meat & Poultry",
       "imageKey": "meat_poultry",
-      "listingName": "Meat & poultry",
+      "listingName": "Meat & Poultry",
       "listingIconKey": "meat",
       "fitAllowed": true,
       "subtypes": [
@@ -41,7 +95,7 @@
         {
           "key": "other",
           "label": "Other",
-          "listingName": "Meat & poultry",
+          "listingName": "Meat & Poultry",
           "iconKey": "meat"
         }
       ]
@@ -77,38 +131,20 @@
     },
     {
       "source": "OVERPRODUCTION",
-      "key": "fruit_veg",
-      "label": "Fruit & vegetables",
-      "imageKey": "fruit_veg",
-      "listingName": "Fruit & vegetables",
-      "listingIconKey": "produce",
+      "key": "snacks",
+      "label": "Snacks",
+      "imageKey": "snacks",
+      "listingName": "Snacks",
+      "listingIconKey": "other",
       "fitAllowed": true
     },
     {
       "source": "OVERPRODUCTION",
-      "key": "dairy",
-      "label": "Dairy",
-      "imageKey": "dairy",
-      "listingName": "Dairy",
-      "listingIconKey": "dairy",
-      "fitAllowed": true
-    },
-    {
-      "source": "OVERPRODUCTION",
-      "key": "bread_bakery",
-      "label": "Bread & baked goods",
-      "imageKey": "bread_bakery",
-      "listingName": "Bread & baked goods",
-      "listingIconKey": "bakery",
-      "fitAllowed": true
-    },
-    {
-      "source": "OVERPRODUCTION",
-      "key": "prepared_meals",
-      "label": "Prepared meals",
-      "imageKey": "prepared_meals",
-      "listingName": "Prepared meals",
-      "listingIconKey": "meal",
+      "key": "drinks",
+      "label": "Drinks",
+      "imageKey": "drinks",
+      "listingName": "Drinks",
+      "listingIconKey": "other",
       "fitAllowed": true
     },
     {
@@ -116,7 +152,7 @@
       "key": "other",
       "label": "Other",
       "imageKey": "other",
-      "listingName": "Surplus food",
+      "listingName": "Other",
       "listingIconKey": "other",
       "fitAllowed": true
     },

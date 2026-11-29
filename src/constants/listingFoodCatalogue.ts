@@ -3,14 +3,15 @@
  *
  * Listings keep their own short list of rows (nothing is lost, the list does not
  * grow). Make Food Count's food is filed into those rows instead of being added
- * beside them, so "Fruit & vegetables" lands in "Fresh fruit & veg", and Beef and
- * Pork land inside "Meat" — one row with a total, opening onto the meats.
+ * beside them, so fruit stays one "Fruit & Vegetables" row, and Beef and
+ * Pork land inside "Meat & Poultry" — one row with a total, opening onto the meats.
  *
  * Each Make Food Count line is still sent as its own listing item (the server
  * links one line to one item: svforb mfc-listing-link.service.ts). Grouping is
  * how the screen shows them; `category` on each item records the group.
  */
 import { resolveMfcArt, type MfcArtKey } from '@/components/makeFoodCount/MfcArt';
+import type { FoodIconKey } from '@/utils/foodListing';
 
 export type ListingAudience = 'people' | 'farm';
 
@@ -32,17 +33,39 @@ type SubItem = { name: string; label?: string; art: MfcArtKey };
 /** Listing rows that open onto their types. A sub-item named like its group is the "mixed" bucket. */
 export const LISTING_GROUPS: Record<ListingAudience, Record<string, SubItem[]>> = {
   people: {
-    Meat: [
+    'Meat & Poultry': [
       { name: 'Chicken', art: 'chicken' },
       { name: 'Beef', art: 'beef' },
       { name: 'Lamb', art: 'lamb' },
       { name: 'Pork', art: 'pork' },
-      // Still sent as "Meat", exactly as listings were before the breakdown existed.
-      { name: 'Meat', label: 'Mixed / other meat', art: 'meat' },
+      { name: 'Meat & Poultry', label: 'Mixed / other meat', art: 'meat' },
+    ],
+    Seafood: [
+      { name: 'Fish', art: 'fish' },
+      { name: 'Shellfish', art: 'shellfish' },
+      { name: 'Seafood', label: 'Mixed / other seafood', art: 'seafood' },
     ],
   },
   farm: {},
 };
+
+/**
+ * Shared food list for a Saveful Connect listing and for Make Food Count
+ * overproduction, in the order it should appear. Other is the open text field
+ * under the list, not a fixed row.
+ */
+export const PEOPLE_FOOD_SEEDS: Array<{ name: string; iconKey: FoodIconKey }> = [
+  { name: 'Prepared Meals', iconKey: 'preparedMeals' },
+  { name: 'Bread', iconKey: 'bread' },
+  { name: 'Baked Goods', iconKey: 'bakedGoods' },
+  { name: 'Dairy', iconKey: 'dairy' },
+  { name: 'Fruit & Vegetables', iconKey: 'fruitVeg' },
+  { name: 'Salads', iconKey: 'salads' },
+  { name: 'Meat & Poultry', iconKey: 'meat' },
+  { name: 'Seafood', iconKey: 'seafood' },
+  { name: 'Snacks', iconKey: 'snacks' },
+  { name: 'Drinks', iconKey: 'drinks' },
+];
 
 /** Replace each groupable seed row (e.g. "Meat") by its types, all inside that group. */
 export function expandGroupedSeeds<T extends GroupableFoodRow>(seeds: T[], audience: ListingAudience): T[] {
@@ -58,17 +81,23 @@ export function expandGroupedSeeds<T extends GroupableFoodRow>(seeds: T[], audie
 /**
  * Where a Make Food Count category goes in a listing.
  * `nest`: the line keeps its own name inside the group (Beef in Meat, Plate scraps in Food scraps).
- * Otherwise the line simply is that row (Make Food Count's "Fruit & vegetables" is "Fresh fruit & veg").
+ * Otherwise the line simply is that row (Make Food Count's fruit category is "Fruit & Vegetables").
  */
 type Placement = { group: string; nest: boolean };
 
 const PEOPLE_PLACEMENT: Record<string, Placement> = {
-  meat_poultry: { group: 'Meat', nest: true },
-  seafood: { group: 'Seafood', nest: true },
-  fruit_veg: { group: 'Fresh fruit & veg', nest: false },
-  dairy: { group: 'Dairy', nest: false },
+  prepared_meals: { group: 'Prepared Meals', nest: false },
+  bread: { group: 'Bread', nest: false },
+  baked_goods: { group: 'Baked Goods', nest: false },
   bread_bakery: { group: 'Baked Goods', nest: false },
-  prepared_meals: { group: 'Prepared meals', nest: false },
+  dairy: { group: 'Dairy', nest: false },
+  fruit_veg: { group: 'Fruit & Vegetables', nest: false },
+  salads: { group: 'Salads', nest: false },
+  meat_poultry: { group: 'Meat & Poultry', nest: true },
+  seafood: { group: 'Seafood', nest: true },
+  snacks: { group: 'Snacks', nest: false },
+  drinks: { group: 'Drinks', nest: false },
+  other: { group: 'Other', nest: false },
 };
 
 /**
@@ -91,7 +120,10 @@ const FARM_PLACEMENT: Record<string, Placement> = {
 };
 
 /** The groups' own "mixed" wording, for a line with no particular type. */
-const MIXED_LABEL: Record<string, string> = { Meat: 'Mixed / other meat', Seafood: 'Mixed / other seafood' };
+const MIXED_LABEL: Record<string, string> = {
+  'Meat & Poultry': 'Mixed / other meat',
+  Seafood: 'Mixed / other seafood',
+};
 
 export type MfcPrefillLike = { name: string; category: string; subtype?: string | null };
 
@@ -137,9 +169,17 @@ export function placeMfcLines(
 /** Names older listings used for food that now has a row of its own. */
 const LEGACY_NAMES: Record<ListingAudience, Record<string, string>> = {
   people: {
-    'fruit & vegetables': 'Fresh fruit & veg',
+    'prepared meals': 'Prepared Meals',
+    'fresh fruit & veg': 'Fruit & Vegetables',
+    'fruit & vegetables': 'Fruit & Vegetables',
+    'fruit & vegetable': 'Fruit & Vegetables',
+    'fruit & veg': 'Fruit & Vegetables',
     'bread & baked goods': 'Baked Goods',
-    'meat & poultry': 'Meat',
+    'baked goods': 'Baked Goods',
+    meat: 'Meat & Poultry',
+    'meat & poultry': 'Meat & Poultry',
+    'mixed / other meat': 'Meat & Poultry',
+    'mixed / other seafood': 'Seafood',
   },
   farm: {
     'fruit & vegetables': 'Fruit & veg',

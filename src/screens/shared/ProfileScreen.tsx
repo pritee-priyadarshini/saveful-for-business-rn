@@ -971,6 +971,16 @@ export function ProfileScreen() {
             </Pressable>
           )}
 
+          {isRestaurantMulti ? (
+            <Pressable
+              style={styles.linkRow}
+              onPress={() => navigation.navigate('CreateSite', { mode: 'site' })}
+            >
+              <AppText variant="body">Add Site</AppText>
+              <Ionicons name="add-circle-outline" size={18} />
+            </Pressable>
+          ) : null}
+
           {showManageAccess && (
             <Pressable
               style={styles.linkRow}

@@ -64,7 +64,7 @@ import { GuideButton, GuideTarget, tours, useScreenGuide } from '@/components/gu
 import { toListingIconKey } from '@/components/makeFoodCount/MfcArt';
 import { GroupedFoodRows } from '@/components/listing/GroupedFoodRows';
 import { FoodQuantityRow, PEOPLE_FOOD_THEME } from '@/components/listing/FoodQuantityRow';
-import { expandGroupedSeeds, placeMfcLines, type GroupableFoodRow } from '@/constants/listingFoodCatalogue';
+import { expandGroupedSeeds, PEOPLE_FOOD_SEEDS, placeMfcLines, type GroupableFoodRow } from '@/constants/listingFoodCatalogue';
 
 type Step = 1 | 2 | 3;
 type PickerTarget = 'bestBefore' | 'bestBeforeTime' | 'from' | 'to' | null;
@@ -87,18 +87,7 @@ const stepMeta = [
   { id: 3 as Step, title: 'Confirm\nListing' },
 ];
 
-const seedItems: FoodItem[] = [
-  { name: 'Prepared meals', qty: 0, iconKey: 'preparedMeals' },
-  { name: 'Bread', qty: 0, iconKey: 'bread' },
-  { name: 'Baked Goods', qty: 0, iconKey: 'bakedGoods' },
-  { name: 'Fresh fruit & veg', qty: 0, iconKey: 'fruitVeg' },
-  { name: 'Meat', qty: 0, iconKey: 'meat' },
-  { name: 'Dairy', qty: 0, iconKey: 'dairy' },
-  { name: 'Sandwiches', qty: 0, iconKey: 'sandwiches' },
-  { name: 'Salads', qty: 0, iconKey: 'salads' },
-  { name: 'Snacks', qty: 0, iconKey: 'snacks' },
-  { name: 'Drinks', qty: 0, iconKey: 'drinks' },
-];
+const seedItems: FoodItem[] = PEOPLE_FOOD_SEEDS.map((row) => ({ ...row, qty: 0 }));
 
 /** The form's rows: the list above, with Meat opening onto its types (Chicken, Beef …). */
 const formSeedItems: FoodItem[] = expandGroupedSeeds(seedItems, 'people');
@@ -166,7 +155,7 @@ const hasExplicitBestBeforeTime = (date: Date | null) => {
 
 /**
  * Only the food carried forward from Make Food Count, filed into this listing's own rows:
- * Beef and Pork inside Meat, "Fruit & vegetables" as "Fresh fruit & veg" — never beside them.
+ * Beef and Pork inside Meat & Poultry, fruit as "Fruit & Vegetables" — never beside them.
  * Each line stays its own item, as the server links one line to one item.
  */
 const buildMfcItems = (mfc: MfcListingRouteParams): FoodItem[] => {
@@ -884,7 +873,7 @@ export function CreateListingScreen({ navigation, route }: any) {
                 <TextInput
                   value={customItem}
                   onChangeText={setCustomItem}
-                  placeholder="Add other item..."
+                  placeholder="Other"
                   placeholderTextColor={palette.stone}
                   style={styles.addInput}
                 />

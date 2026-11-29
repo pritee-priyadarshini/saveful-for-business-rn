@@ -29,6 +29,8 @@ import { palette } from '@/theme/colors';
 import { Ionicons } from '@expo/vector-icons';
 import { ConsolidatedHomeCard } from '@/components/consolidated/ConsolidatedHomeCard';
 import { MakeFoodCountCard } from '@/components/makeFoodCount/MakeFoodCountCard';
+import { SavefulConnectCard } from '@/components/home/SavefulConnectCard';
+import { HomeImpactSection } from '@/components/home/HomeImpactSection';
 import { MFC_ENABLED } from '@/config/features';
 import { useModuleGate } from '@/hooks/useModuleGate';
 import { ConsolidatedInvitationsCard } from '@/components/consolidated/ConsolidatedInvitationsCard';
@@ -208,24 +210,6 @@ export default function ManageSitesScreen() {
     () => sites.filter((site) => site.hasManager).length,
     [sites],
   );
-
-  const actions: Array<{
-    label: string;
-    primary?: boolean;
-    tab?: keyof RestaurantTabsParamList;
-    screen?: string;
-    route?: keyof RootStackParamList;
-  }> = [
-    {
-      label: 'Create listing',
-      tab: 'Listings' as const,
-      screen: 'Surplus',
-      primary: true,
-    },
-    { label: 'Add Location', route: 'CreateSite' },
-    { label: 'View Analytics', tab: 'Insights' },
-    { label: 'Your Profile', route: 'Account' },
-  ];
 
   const needsPlan = useSubscriptionStore(selectNeedsPlan);
   // Connections are Saveful Connect; "Create listing" lands on the gated Listings tab.
@@ -498,7 +482,7 @@ export default function ManageSitesScreen() {
                   numberOfLines={1}
                 >
                   {sites.length === 0
-                    ? 'No locations yet'
+                    ? 'No sites yet'
                     : `${managedCount} of ${sites.length} sites managed`}
                 </AppText>
               </View>
@@ -507,47 +491,11 @@ export default function ManageSitesScreen() {
         </View>
 
         <View style={contentColumn}>
-        <AppText variant="subheading" style={[styles.sectionTitle, tabletInsetReset, adaptive.sectionTitle]}>
-          What to do today !
-        </AppText>
-
-        <View style={[styles.actionGrid, tabletInsetReset, r.isTablet && styles.actionGridTablet]}>
-          {actions.map((item) => (
-            <Pressable
-              key={item.label}
-              style={[
-                styles.actionCard,
-                r.isTablet && styles.actionCardTablet,
-                item.primary && styles.actionCardPrimary,
-              ]}
-              onPress={() => {
-                const billedAction = item.tab === 'Listings' || item.route === 'CreateSite';
-                if (billedAction && billedLocked) {
-                  promptForPlan();
-                  return;
-                }
-                if (item.tab) {
-                  navigation.navigate(item.tab as any, item.screen ? { screen: item.screen } : undefined);
-                } else if (item.route) {
-                  navigation.navigate(item.route as any);
-                }
-              }}
-            >
-              <AppText
-                variant="bodyBold"
-                style={[styles.actionText, item.primary && styles.actionTextPrimary]}
-                numberOfLines={2}
-              >
-                {item.label}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
-
         {/* Make Food Count: multi-site kitchens (Compass sites) record waste from here too. */}
-        {MFC_ENABLED ? (
-          <MakeFoodCountCard style={[{ marginHorizontal: wp(4), marginBottom: hp(2), width: undefined }, tabletInsetReset]} />
-        ) : null}
+        <View style={[{ marginHorizontal: wp(4), marginBottom: hp(2), gap: hp(2) }, tabletInsetReset]}>
+          {MFC_ENABLED ? <MakeFoodCountCard style={{ width: undefined }} /> : null}
+          <SavefulConnectCard />
+        </View>
 
         <Pressable
           onPress={() => connectGate.requireModule(() => navigation.navigate('Connections'))}
@@ -599,17 +547,17 @@ export default function ManageSitesScreen() {
               <Ionicons name="business-outline" size={normalize(26)} color={palette.kale} />
             </View>
             <AppText variant="bodyBold" style={styles.emptyTitle}>
-              No locations yet
+              No sites yet
             </AppText>
             <AppText variant="bodySmall" style={styles.emptyCopy}>
-              Your head-office site is created automatically so you can list surplus from HQ. Add more locations for other teams.
+              Your head-office site is created automatically so you can list surplus from HQ. Add more sites for other teams.
             </AppText>
             <Pressable
               style={styles.emptyCta}
               onPress={goToCreateSite}
             >
               <AppText variant="bodyBold" style={styles.emptyCtaText}>
-                Add Location
+                Add Site
               </AppText>
             </Pressable>
           </View>
@@ -879,6 +827,9 @@ export default function ManageSitesScreen() {
             </View>
           );
         })}
+        <View style={[{ marginHorizontal: wp(4), marginTop: hp(1) }, tabletInsetReset]}>
+          <HomeImpactSection />
+        </View>
         </View>
       </ScrollView>
     </Screen>

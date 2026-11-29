@@ -204,38 +204,52 @@ export function usePlanPurchase(selection?: Selection) {
         String(entitlements?.status ?? '').toUpperCase() === 'TRIALING';
       const trialEnds = formatBillingDate(quote.nextBillingDate ?? entitlements?.trialEndsAt);
 
+      const isSwitch = quote.changeType === 'SWITCH';
+      const appliesNow = quote.direction === 'UPGRADE';
+      // Same cycle keeps the renewal date (only the difference is charged); a new
+      // billing interval starts a new period today.
+      const sameCycle = !entitlements?.billingCycle || quote.billingCycle === entitlements.billingCycle;
+      const dueToday = formatPlanPrice(quote.amountDueToday, quote.currency);
+
       const message = keepsTrial
         ? `Nothing is charged today. Your free trial continues on ${quote.planDisplayName}` +
           (trialEnds ? ` until ${trialEnds}` : '') +
           `, then it renews at ${recurring}.`
-        : quote.direction === 'UPGRADE'
-          ? `You'll be charged ${formatPlanPrice(quote.amountDueToday, quote.currency)} today — ` +
-            `the cost of ${quote.planDisplayName} less credit for the unused part of your current plan.\n\n` +
-            `${quote.planDisplayName} then renews at ${recurring}` +
-            (nextBilling ? ` from ${nextBilling}.` : '.')
-          : `Nothing is charged today. You keep your current plan until ` +
-            `${effective ?? 'the end of this billing period'}, then move to ` +
-            `${quote.planDisplayName} at ${recurring}.`;
-
-      const isSwitch = quote.changeType === 'SWITCH';
+        : appliesNow && isSwitch
+          ? `Nothing is charged today. You'll move to ${quote.planDisplayName} now` +
+            (nextBilling ? `, and your plan renews on ${nextBilling} at ${recurring}.` : '.')
+          : appliesNow && sameCycle
+            ? `You'll be charged ${dueToday} today for the rest of this billing period.\n\n` +
+              `Then ${quote.planDisplayName} renews at ${recurring}` +
+              (nextBilling ? ` on ${nextBilling}, your usual date.` : '.')
+            : appliesNow
+              ? `You'll be charged ${dueToday} today — the cost of ${quote.planDisplayName} less credit for the ` +
+                `unused part of your current plan. A new billing period starts today.\n\n` +
+                `${quote.planDisplayName} then renews at ${recurring}` +
+                (nextBilling ? ` from ${nextBilling}.` : '.')
+              : `Nothing is charged today. You keep your current plan until ` +
+                `${effective ?? 'the end of this billing period'}, then ${isSwitch ? 'switch' : 'move'} to ` +
+                `${quote.planDisplayName} at ${recurring}.`;
 
       showConfirmAlert({
-        title:
-          quote.direction === 'UPGRADE'
-            ? 'Confirm upgrade'
-            : isSwitch
-              ? 'Confirm switch'
-              : 'Confirm plan change',
+        title: isSwitch ? 'Confirm switch' : appliesNow ? 'Confirm upgrade' : 'Confirm plan change',
         message,
-        confirmLabel:
-          quote.direction === 'UPGRADE' ? 'Upgrade now' : isSwitch ? 'Schedule switch' : 'Schedule change',
+        confirmLabel: appliesNow
+          ? isSwitch
+            ? 'Switch now'
+            : 'Upgrade now'
+          : isSwitch
+            ? 'Schedule switch'
+            : 'Schedule change',
         onConfirm: async () => {
           try {
             const result = await changePlan(plan.id, apiCycle);
             showSuccessAlert(
               result.message,
               result.type === 'UPGRADED'
-                ? 'Plan upgraded'
+                ? result.changeType === 'SWITCH'
+                  ? 'Plan switched'
+                  : 'Plan upgraded'
                 : result.changeType === 'SWITCH'
                   ? 'Switch scheduled'
                   : 'Change scheduled',
@@ -251,7 +265,14 @@ export function usePlanPurchase(selection?: Selection) {
         },
       });
     },
-    [changePlan, entitlements?.status, entitlements?.trialEndsAt, preview, previewPlanChange],
+    [
+      changePlan,
+      entitlements?.billingCycle,
+      entitlements?.status,
+      entitlements?.trialEndsAt,
+      preview,
+      previewPlanChange,
+    ],
   );
 
   const purchase = useCallback(

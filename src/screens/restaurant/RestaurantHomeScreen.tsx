@@ -25,6 +25,7 @@ import { useSitesStore } from '@/store/sitesStore';
 import { connectionsService } from '@/services/connections.service';
 import { MakeFoodCountCard } from '@/components/makeFoodCount/MakeFoodCountCard';
 import { SavefulConnectCard } from '@/components/home/SavefulConnectCard';
+import { HomeImpactSection } from '@/components/home/HomeImpactSection';
 import { useWhatsNewOnHome } from '@/hooks/useWhatsNewOnHome';
 import { useMakeFoodCountStore } from '@/store/makeFoodCountStore';
 import { MFC_ENABLED } from '@/config/features';
@@ -41,13 +42,6 @@ import { useBottomTabPadding } from '@/hooks/useBottomTabPadding';
 
 import { palette } from '@/theme/colors';
 import { hp, normalize, useResponsiveLayout, wp, type ResponsiveLayout } from '@/utils/responsive';
-
-const IMPACT_ICONS = {
-  food: require('../../../assets/placeholder/storage_box_green.png'),
-  collections: require('../../../assets/placeholder/truck_icon.png'),
-  co2: require('../../../assets/placeholder/co2_green_icon.png'),
-  recorded: require('../../../assets/placeholder/storage_box_orange.png'),
-};
 
 type AdaptiveStyles = {
   mainContent: ViewStyle;
@@ -230,19 +224,6 @@ function buildAdaptiveStyles(r: ResponsiveLayout): AdaptiveStyles {
   };
 }
 
-/** Tiles share the row; below this width the row scrolls sideways instead of squashing them. */
-const IMPACT_TILE_MIN = 112;
-const IMPACT_GAP = 10;
-
-function impactTileWidth(rowWidth: number, count: number): ViewStyle {
-  if (rowWidth <= 0) return { width: IMPACT_TILE_MIN };
-  const shared = (rowWidth - 4 - IMPACT_GAP * (count - 1)) / count;
-  // Everything fits: share the row. Otherwise show two and a half tiles, so the next one peeks in
-  // and it's obvious the row scrolls.
-  const width = shared >= IMPACT_TILE_MIN ? shared : Math.max(IMPACT_TILE_MIN, (rowWidth - 4 - IMPACT_GAP * 2) / 2.5);
-  return { width, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' };
-}
-
 export function RestaurantHomeScreen({ navigation }: any) {
   useTransparentStatusBar('light');
   const r = useResponsiveLayout();
@@ -268,13 +249,9 @@ export function RestaurantHomeScreen({ navigation }: any) {
     fetchBusinessImpact,
   } = useDashboardStore();
 
-  const storedHomeImpact = useMakeFoodCountStore((state) => state.homeImpact);
-  // Make Food Count's figures only once it has launched (config/features) and
-  // only when it is in the org's plan.
   const mfcGate = useModuleGate('MFC');
   const connectGate = useModuleGate('CONNECT');
   const mfcActive = MFC_ENABLED && !mfcGate.locked;
-  const homeImpact = mfcActive ? storedHomeImpact : null;
 
   const impact = businessImpact ?? {
     kgSaved: 0,
@@ -285,9 +262,6 @@ export function RestaurantHomeScreen({ navigation }: any) {
     moneySaved: 0,
     currency: 'USD',
   };
-
-  const formatImpactValue = (value: number) =>
-    value.toLocaleString('en-US', { maximumFractionDigits: 1 });
 
   const firstName = currentProfile.name?.split(' ')[0] || 'User';
   const isFirstTimeUser =
@@ -304,44 +278,6 @@ export function RestaurantHomeScreen({ navigation }: any) {
 
   const displayAddress = (currentProfile.address || capturedAddress || '').trim();
 
-  // Food Impact is always reachable from Home (it shows its own empty state).
-  const showInsightsLink = true;
-
-  const impactStats = [
-    ...(mfcActive ? [{
-      key: 'recorded',
-      icon: IMPACT_ICONS.recorded,
-      value: formatImpactValue(homeImpact?.recordedKg ?? 0),
-      unit: 'kg',
-      label: 'Food recorded',
-      tint: '#FFF4E8',
-    }] : []),
-    {
-      key: 'food',
-      icon: IMPACT_ICONS.food,
-      value: formatImpactValue(homeImpact?.divertedKg ?? impact.kgSaved),
-      unit: 'kg',
-      label: mfcActive ? 'Food diverted' : 'Food saved',
-      tint: '#E8F8EE',
-    },
-    {
-      key: 'collections',
-      icon: IMPACT_ICONS.collections,
-      value: formatImpactValue(homeImpact?.collections ?? impact.collectionsCompleted),
-      unit: '',
-      label: 'Collections',
-      tint: '#F0EBFF',
-    },
-    {
-      key: 'co2',
-      icon: IMPACT_ICONS.co2,
-      value: formatImpactValue(homeImpact?.co2AvoidedKg ?? impact.co2SavedKg),
-      unit: 'kg',
-      label: 'CO₂ avoided',
-      tint: '#FFF4E8',
-    },
-  ];
-
   const loadImpact = useCallback(() => {
     fetchBusinessImpact().catch((e) =>
       showErrorAlert(e, 'Could not load dashboard', 'Could not load dashboard data'),
@@ -353,8 +289,6 @@ export function RestaurantHomeScreen({ navigation }: any) {
   }, [loadImpact]);
 
   const [refreshing, setRefreshing] = useState(false);
-  /** Width of the impact row, so each tile gets a real width and the row can scroll when they don't fit. */
-  const [impactRowWidth, setImpactRowWidth] = useState(0);
   const [connectionSummary, setConnectionSummary] = useState({ pending: 0, active: 0 });
 
   const loadConnections = useCallback(async () => {
@@ -575,113 +509,7 @@ export function RestaurantHomeScreen({ navigation }: any) {
               <ConsolidatedInvitationsCard style={{ marginBottom: 10 }} />
               <ConsolidatedHomeCard />
 
-              <View style={styles.impactSection}>
-                <View style={[styles.sectionHeading, adaptive.sectionHeading]}>
-                  <Image
-                    source={require('../../../assets/placeholder/Illustration.png')}
-                    style={[styles.sectionHeadingBg, adaptive.sectionHeadingBg]}
-                    resizeMode="contain"
-                  />
-                  <AppText
-                    variant="heading"
-                    style={[styles.sectionHeadingText, adaptive.sectionHeadingText]}
-                    numberOfLines={2}
-                  >
-                    Your impact so far
-                  </AppText>
-                </View>
-
-                {/* One row, like before; scrolls sideways when the four tiles don't fit. */}
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.impactScroll}
-                  onLayout={(event) => setImpactRowWidth(event.nativeEvent.layout.width)}
-                  contentContainerStyle={styles.impactRow}
-                >
-                  {impactStats.map((stat) => (
-                    <View
-                      key={stat.key}
-                      style={[
-                        styles.impactStatCard,
-                        { backgroundColor: stat.tint },
-                        adaptive.impactStatCard,
-                        impactTileWidth(impactRowWidth, impactStats.length),
-                      ]}
-                    >
-                      <View style={[styles.impactIconWrap, adaptive.impactIconWrap]}>
-                        <Image
-                          source={stat.icon}
-                          style={[styles.impactIcon, adaptive.impactIcon]}
-                          resizeMode="contain"
-                        />
-                      </View>
-                      <View style={styles.impactValueRow}>
-                        <AppText
-                          variant="h7"
-                          style={[styles.impactValue, adaptive.impactValue]}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                        >
-                          {stat.value}
-                        </AppText>
-                        {!!stat.unit && (
-                          <AppText variant="caption" color={palette.textMuted}>
-                            {stat.unit}
-                          </AppText>
-                        )}
-                      </View>
-                      <AppText
-                        variant="caption"
-                        color={palette.textMuted}
-                        style={[styles.impactLabel, adaptive.impactLabel]}
-                        numberOfLines={2}
-                      >
-                        {stat.label}
-                      </AppText>
-                    </View>
-                  ))}
-                </ScrollView>
-
-                {!showInsightsLink ? (
-                  <View style={styles.encouragementCard}>
-                    <AppText variant="bodySmall" color={palette.textMuted} style={styles.encouragementText}>
-                      List your first surplus to start tracking your impact here.
-                    </AppText>
-                  </View>
-                ) : (
-                  <Pressable
-                    style={({ pressed }) => [styles.insightsLink, pressed && styles.pressed]}
-                    onPress={() =>
-                      mfcActive
-                        ? navigation.navigate('MakeFoodCount', { screen: 'MfcFoodImpact' })
-                        : navigation.navigate('Insights')
-                    }
-                  >
-                    <View style={[styles.insightsLinkLeft, adaptive.insightsLinkLeft]}>
-                      <Ionicons name="bar-chart-outline" size={normalize(20)} color={palette.primary} />
-                      <AppText variant="bodyBold" color={palette.primary} numberOfLines={1} style={styles.insightsLinkText}>
-                        View detailed insights
-                      </AppText>
-                    </View>
-                    <Ionicons name="chevron-forward" size={normalize(18)} color={palette.primary} />
-                  </Pressable>
-                )}
-              </View>
-
-              <Pressable
-                style={({ pressed }) => [styles.calculationRow, pressed && styles.pressed]}
-                onPress={() => navigation.navigate('Calculation')}
-              >
-                <AppText
-                  variant="body"
-                  color={palette.textMuted}
-                  style={[styles.calculationText, adaptive.calculationText]}
-                >
-                  About our calculations
-                </AppText>
-                <Ionicons name="chevron-forward" size={normalize(18)} color={palette.textMuted} />
-              </Pressable>
+              <HomeImpactSection />
             </View>
           </>
         )}
@@ -864,7 +692,7 @@ const styles = StyleSheet.create({
   impactScroll: { marginHorizontal: -2, alignSelf: 'stretch', flexGrow: 0 },
 
   // No width here: the content must be as wide as the tiles so the row can scroll.
-  impactRow: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', paddingHorizontal: 2, gap: IMPACT_GAP },
+  impactRow: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', paddingHorizontal: 2, gap: 10 },
 
   impactStatCard: {
     flexGrow: 1,

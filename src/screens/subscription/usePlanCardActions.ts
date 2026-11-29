@@ -67,9 +67,14 @@ export function usePlanCardActions(params: {
       const hint =
         relation === 'UPGRADE'
           ? 'Applies today'
-          : relation === 'DOWNGRADE' || relation === 'SWITCH'
-            ? 'Applies at your next renewal'
-            : null;
+          : relation === 'SWITCH'
+            ? // A legacy plan's price is unknown here; the confirm screen shows the charge.
+              currentPlan?.priceMonthly != null
+              ? 'Applies today · no charge'
+              : null
+            : relation === 'DOWNGRADE'
+              ? 'Applies at your next renewal'
+              : null;
 
       return {
         label,

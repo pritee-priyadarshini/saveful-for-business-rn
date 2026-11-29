@@ -36,7 +36,7 @@ import { showSubscriptionRequiredPrompt, canAccessSubscription } from '@/utils/s
 import { formatMobileForDisplay } from '@/data/countryCodes';
 import { useAppContext } from '@/store/AppContext';
 import { ConsolidatedPermissionSection } from '@/components/consolidated/ConsolidatedPermissionSection';
-import { pickDefaultSiteId } from '@/utils/defaultHqSite';
+import { isVirtualHqSiteId, pickDefaultSiteId } from '@/utils/defaultHqSite';
 
 const RESTAURANT_ROLE_OPTIONS = [
   { label: 'Site Admin', value: 'SITE_ADMIN' },
@@ -147,15 +147,38 @@ export default function ManageAccessScreen() {
     addStaff,
     removeAccess,
     ensureDefaultHqSite,
+    fetchSitesWithManagers,
     sites,
+    sitesWithManagers,
   } = useSitesStore();
 
-  const siteId =
+  const siteOptions = React.useMemo(
+    () =>
+      (sitesWithManagers.length ? sitesWithManagers : sites)
+        .map((site: { id?: number; tradingName?: string; siteName?: string; name?: string }) => ({
+          id: Number(site.id),
+          name: site.tradingName || site.siteName || site.name || 'Site',
+        }))
+        .filter((site) => Number.isFinite(site.id) && site.id > 0 && !isVirtualHqSiteId(site.id)),
+    [sites, sitesWithManagers],
+  );
+
+  const fallbackSiteId =
     routeLocationId != null && routeLocationId > 0
       ? routeLocationId
       : storeSiteId != null && storeSiteId > 0
         ? storeSiteId
         : pickDefaultSiteId(sites);
+
+  const [chosenSiteId, setChosenSiteId] = useState<number | null>(
+    fallbackSiteId != null && fallbackSiteId > 0 ? fallbackSiteId : null,
+  );
+  const [siteExpanded, setSiteExpanded] = useState(false);
+
+  const siteId =
+    chosenSiteId != null && chosenSiteId > 0
+      ? chosenSiteId
+      : fallbackSiteId;
 
   const needsPlan =
     canAccessSubscription(selectedRole) && entitlements?.entitled !== true;
@@ -280,6 +303,16 @@ export default function ManageAccessScreen() {
     if (!siteId) return;
     fetchStaff(siteId, true).catch(() => undefined);
   }, [siteId, fetchStaff]);
+
+  useEffect(() => {
+    if (selectedRole !== 'restaurant_multi') return;
+    fetchSitesWithManagers().catch(() => undefined);
+  }, [fetchSitesWithManagers, selectedRole]);
+
+  useEffect(() => {
+    if (chosenSiteId != null && siteOptions.some((site) => site.id === chosenSiteId)) return;
+    if (siteOptions.length) setChosenSiteId(siteOptions[0].id);
+  }, [chosenSiteId, siteOptions]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -479,6 +512,57 @@ export default function ManageAccessScreen() {
           </AppText>
 
           <View style={styles.formFields}>
+            {selectedRole === 'restaurant_multi' && siteOptions.length ? (
+              <View style={styles.pickerField}>
+                <AppText variant="bodyBold" style={styles.pickerLabel}>
+                  Site
+                </AppText>
+                <View style={[styles.roleSelectorBox, siteExpanded && styles.roleSelectorBoxExpanded]}>
+                  <Pressable
+                    style={styles.roleSelectorHeader}
+                    onPress={() => setSiteExpanded((prev) => !prev)}
+                  >
+                    <AppText
+                      variant="bodySmall"
+                      style={[styles.roleSelectorValue, !siteId && styles.rolePlaceholderText]}
+                      numberOfLines={1}
+                    >
+                      {siteOptions.find((site) => site.id === siteId)?.name || 'Select site'}
+                    </AppText>
+                    <Ionicons
+                      name={siteExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={22}
+                      color={palette.kale}
+                    />
+                  </Pressable>
+                  {siteExpanded ? (
+                    <View style={styles.roleOptionsList}>
+                      {siteOptions.map((site) => {
+                        const isSelected = site.id === siteId;
+                        return (
+                          <Pressable
+                            key={site.id}
+                            style={[styles.roleOptionRow, isSelected && styles.roleOptionRowSelected]}
+                            onPress={() => {
+                              setChosenSiteId(site.id);
+                              setSiteExpanded(false);
+                            }}
+                          >
+                            <View style={[styles.roleRadio, isSelected && styles.roleRadioActive]}>
+                              {isSelected ? <View style={styles.roleRadioInner} /> : null}
+                            </View>
+                            <AppText variant="bodySmall" style={styles.roleOptionText}>
+                              {site.name}
+                            </AppText>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
+
             <InputField
               label="First name"
               placeholder="Enter first name"

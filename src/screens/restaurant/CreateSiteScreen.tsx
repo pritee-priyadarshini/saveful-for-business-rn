@@ -451,7 +451,7 @@ export default function CreateSiteScreen() {
       });
 
       showSuccessAlert(
-        'Location and manager created. We emailed the manager their login email and password.',
+        'Site and manager created. We emailed the manager their login email and password.',
         'Done',
         () => navigation.goBack(),
       );
@@ -469,10 +469,10 @@ export default function CreateSiteScreen() {
           // ignore
         }
         setFormError(
-          `${getUserFriendlyErrorMessage(err, 'Manager could not be assigned.')} Location is already saved. Fix the manager details below and tap Assign manager — the location will not be created again.`,
+          `${getUserFriendlyErrorMessage(err, 'Manager could not be assigned.')} The site is already saved. Fix the manager details below and tap Assign manager — the site will not be created again.`,
         );
       } else {
-        setFormError(getUserFriendlyErrorMessage(err, 'Could not add location. Please try again.'));
+        setFormError(getUserFriendlyErrorMessage(err, 'Could not add site. Please try again.'));
       }
     } finally {
       submittingRef.current = false;
@@ -801,11 +801,11 @@ export default function CreateSiteScreen() {
           >
             <View style={r.isTablet ? { width: r.width, alignSelf: 'center' as const } : undefined}>
               <StackHeroHeader
-                title={isAssignMode ? 'Assign Site Manager' : 'Add Location'}
+                title={isAssignMode ? 'Assign Site Manager' : 'Add Site'}
                 subtitle={
                   isAssignMode
-                    ? 'Add a manager to an existing location'
-                    : 'Set up the location, map pin, and manager in one step'
+                    ? 'Add a manager to an existing site'
+                    : 'Set up the site, map pin, and manager in one step'
                 }
                 height={r.isTablet ? Math.min(r.height * 0.16, 168) : hp(16)}
               />
@@ -919,7 +919,7 @@ export default function CreateSiteScreen() {
                 <AppText variant="bodySmall" style={styles.sectionHint}>
                   {locationAlreadyCreated
                     ? 'Update manager details if needed, then tap Assign manager.'
-                    : 'A manager account is created with this location. After you tap Add location, we email them their login email and password.'}
+                    : 'A manager account is created with this site. After you tap Add site, we email them their login email and password.'}
                 </AppText>
 
                 {renderManagerFields(
@@ -965,7 +965,7 @@ export default function CreateSiteScreen() {
                         : 'Adding location...'
                       : locationAlreadyCreated
                         ? 'Assign manager'
-                        : 'Add location & manager'}
+                        : 'Add site & manager'}
                   </AppText>
                 </Pressable>
               </View>

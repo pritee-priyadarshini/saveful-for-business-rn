@@ -129,7 +129,6 @@ export function SourcesScreen() {
         <MfcStepper activeIndex={MFC_STEP_INDEX.sources} />
 
         <MfcPageTitle
-          eyebrow="Make Food Count / Select sources"
           title="What would you like to track?"
           subtitle="Select one or more categories."
           compact

@@ -194,18 +194,19 @@ export function RecordScreen() {
   }, [lineList]);
 
   /**
-   * The current source's food, in groups: each category with types (Meat & Poultry,
-   * Seafood) is its own group, and the plain rows share one "Other food" group.
-   * A source with no typed categories is a single plain list.
+   * The current source's food, in the order the taxonomy sends it. Meat & Poultry
+   * and Seafood stay dropdowns in that position; every other row is shown as itself.
    */
   const groups = useMemo(() => {
     const entries = taxonomy && current ? taxonomy.entries.filter((entry) => entry.source === current) : [];
-    const typed = entries.filter((entry) => entry.subtypes?.length);
-    const plain = entries.filter((entry) => !entry.subtypes?.length);
-    if (typed.length === 0) return { collapsible: false, list: [{ key: 'all', label: '', entries: plain }] };
-    const list = typed.map((entry) => ({ key: entry.key, label: entry.label, entries: [entry] }));
-    if (plain.length) list.push({ key: 'plain', label: 'Other food items', entries: plain });
-    return { collapsible: true, list };
+    return {
+      list: entries.map((entry) => ({
+        key: entry.key,
+        label: entry.label,
+        dropdown: Boolean(entry.subtypes?.length),
+        entries: [entry],
+      })),
+    };
   }, [taxonomy, current]);
 
   // Every group starts closed on each source; people open the ones they need.
@@ -454,9 +455,9 @@ export function RecordScreen() {
           </View>
 
           <View style={styles.sectionBody}>
-            {taxonomyLoading && groups.list[0]?.entries.length === 0 ? (
+            {taxonomyLoading && groups.list.length === 0 ? (
               <MfcSkeleton lines={4} />
-            ) : groups.list.every((group) => group.entries.length === 0) ? (
+            ) : groups.list.length === 0 ? (
               <MfcEmpty
                 icon="cloud-offline-outline"
                 title="Couldn't load the food list"
@@ -484,7 +485,7 @@ export function RecordScreen() {
                 </View>
 
                 {groups.list.map((group) => {
-                  if (!groups.collapsible) return <View key={group.key}>{group.entries.map(renderEntry)}</View>;
+                  if (!group.dropdown) return <View key={group.key}>{group.entries.map(renderEntry)}</View>;
                   const isOpen = openForCurrent.includes(group.key);
                   const kg = groupKgOf(group.entries);
                   const groupHasError = group.entries.some((entry) =>

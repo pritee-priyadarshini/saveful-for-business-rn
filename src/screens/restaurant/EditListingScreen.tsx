@@ -54,7 +54,7 @@ import { hp, normalize, useResponsiveLayout, wp } from '@/utils/responsive';
 import { buildFormShellStyles, formColumnWidth } from '@/utils/dashboardAdaptive';
 import { GroupedFoodRows } from '@/components/listing/GroupedFoodRows';
 import { FARM_FOOD_THEME, FoodQuantityRow, PEOPLE_FOOD_THEME } from '@/components/listing/FoodQuantityRow';
-import { expandGroupedSeeds, type GroupableFoodRow } from '@/constants/listingFoodCatalogue';
+import { expandGroupedSeeds, PEOPLE_FOOD_SEEDS, type GroupableFoodRow } from '@/constants/listingFoodCatalogue';
 
 
 type Step = 1 | 2 | 3;
@@ -70,18 +70,7 @@ const stepMeta = [
   { id: 3 as Step, title: 'Confirm\nListing' },
 ];
 
-const seedItems: FoodItem[] = [
-  { name: 'Prepared meals', qty: 0, iconKey: 'preparedMeals' },
-  { name: 'Bread', qty: 0, iconKey: 'bread' },
-  { name: 'Baked Goods', qty: 0, iconKey: 'bakedGoods' },
-  { name: 'Fresh fruit & veg', qty: 0, iconKey: 'fruitVeg' },
-  { name: 'Meat', qty: 0, iconKey: 'meat' },
-  { name: 'Dairy', qty: 0, iconKey: 'dairy' },
-  { name: 'Sandwiches', qty: 0, iconKey: 'sandwiches' },
-  { name: 'Salads', qty: 0, iconKey: 'salads' },
-  { name: 'Snacks', qty: 0, iconKey: 'snacks' },
-  { name: 'Drinks', qty: 0, iconKey: 'drinks' },
-];
+const seedItems: FoodItem[] = PEOPLE_FOOD_SEEDS.map((row) => ({ ...row, qty: 0 }));
 
 const ALLERGEN_OPTIONS = [
   'Gluten',
@@ -602,7 +591,7 @@ function EditPeopleListingForm({
                 <TextInput
                   value={customItem}
                   onChangeText={setCustomItem}
-                  placeholder="Add other item..."
+                  placeholder="Other"
                   placeholderTextColor={palette.stone}
                   style={peopleStyles.addInput}
                 />

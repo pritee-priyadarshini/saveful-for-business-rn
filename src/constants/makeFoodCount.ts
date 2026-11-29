@@ -67,7 +67,7 @@ export const MFC_OVERPRODUCTION_SUBTITLE =
   'Record prepared food that wasn\'t used. You can choose what to make available through Saveful Connect later.';
 
 export const MFC_OVERPRODUCTION_NOTICE =
-  'These are recorded quantities, not a declaration that the food is safe to donate. You can adjust the quantities when preparing the people listing; food safety is checked before publication.';
+  'Recording food doesn’t automatically create a listing. You’ll choose what to share after reviewing your totals.';
 
 export const MFC_OFFLINE_NOTICE = 'Saved on this phone, will sync';
 
