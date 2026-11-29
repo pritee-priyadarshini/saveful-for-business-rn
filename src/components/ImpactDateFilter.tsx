@@ -482,3 +482,66 @@ const styles = StyleSheet.create({
     textTransform: 'none',
   },
 });
+
+const CHIP_LABELS: Record<PeriodChoice, string> = {
+  all_time: 'All time',
+  7: '7 days',
+  30: '30 days',
+  90: '90 days',
+};
+
+/**
+ * The same periods as ImpactDateFilter in one row of chips, for summary pages
+ * that must fit on one screen. Custom dates live on the detail pages.
+ */
+export function ImpactPeriodChips({ filter, onChange }: Props) {
+  const selected = activePeriod(filter);
+  return (
+    <View style={chipStyles.row} accessibilityRole="radiogroup" accessibilityLabel="Time period">
+      {PERIOD_OPTIONS.map((option) => {
+        const active = selected === option.value;
+        return (
+          <Pressable
+            key={String(option.value)}
+            onPress={() =>
+              onChange(option.value === 'all_time' ? { mode: 'all_time' } : { mode: 'custom', ...presetRange(option.value) })
+            }
+            accessibilityRole="radio"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={option.label}
+            hitSlop={4}
+            style={({ pressed }) => [chipStyles.chip, active && chipStyles.chipActive, pressed && !active && chipStyles.pressed]}
+          >
+            <AppText
+              variant="bodyBold"
+              color={active ? palette.white : palette.kale}
+              style={chipStyles.text}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+            >
+              {CHIP_LABELS[option.value]}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const chipStyles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 8 },
+  chip: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#CFE3D5',
+    backgroundColor: palette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  chipActive: { backgroundColor: palette.kale, borderColor: palette.kale },
+  pressed: { backgroundColor: '#EEF6F0' },
+  text: { fontSize: normalize(14) },
+});

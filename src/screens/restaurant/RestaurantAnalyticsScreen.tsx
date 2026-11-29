@@ -22,7 +22,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { useTransparentStatusBar } from '@/hooks/useTransparentStatusBar';
 import { useBottomTabPadding, useSafeBottomPadding } from '@/hooks/useBottomTabPadding';
 import { useImpactAnalytics } from '@/hooks/useImpactAnalytics';
-import { ImpactDateFilter } from '@/components/ImpactDateFilter';
+import { ImpactDateFilter, ImpactPeriodChips } from '@/components/ImpactDateFilter';
 import { InsightsHubCards, mfcRangeFor } from '@/components/insights/InsightsHubCards';
 import { useMfcInsightsStore } from '@/store/mfcInsightsStore';
 import { ImpactSiteSelector } from '@/components/ImpactSiteSelector';
@@ -134,7 +134,10 @@ export function RestaurantAnalyticsScreen({
   useTransparentStatusBar('light');
   const r = useResponsiveLayout();
   const adaptive = React.useMemo(
-    () => buildDashboardShellStyles(r, { heroPhoneHp: 22, stackHero: variant === 'stack' }),
+    // The stack header carries the same title, line and stats as the tab, plus the
+    // back button above them: it needs the full height and room for the button,
+    // not the short back-and-title header, or its text rides up under the status bar.
+    () => buildDashboardShellStyles(r, { heroPhoneHp: variant === 'stack' ? 23 : 22 }),
     [r, variant],
   );
   const tabBottomPadding = useBottomTabPadding(r.isTablet ? 24 : hp(2));
@@ -619,7 +622,7 @@ export function RestaurantAnalyticsScreen({
 
           {hub ? (
             <>
-              <ImpactDateFilter filter={filter} onChange={setFilter} />
+              <ImpactPeriodChips filter={filter} onChange={setFilter} />
               <InsightsHubCards
                 filter={filter}
                 stats={stats}
@@ -772,12 +775,13 @@ const styles = StyleSheet.create({
   },
 
   heroContentWithBack: {
-    paddingTop: normalize(56),
+    paddingTop: normalize(50),
+    paddingBottom: hp(2.2),
   },
 
   heroBackBtnAbsolute: {
     position: 'absolute',
-    top: hp(2.5),
+    top: hp(1.5),
     left: wp(5),
     zIndex: 5,
     width: normalize(40),
@@ -855,10 +859,10 @@ const styles = StyleSheet.create({
 
   mainContent: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(1.2),
+    // Breathing room between the green header and the first control.
+    paddingTop: hp(2.4),
     gap: hp(1.2),
     paddingBottom: hp(0.8),
-    marginTop: -hp(1.5),
   },
 
   siteSelectorSlot: {

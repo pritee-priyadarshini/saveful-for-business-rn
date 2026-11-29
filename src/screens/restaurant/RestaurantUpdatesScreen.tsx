@@ -130,7 +130,7 @@ function renderCardHeadline(
 export function RestaurantUpdatesScreen() {
   useTransparentStatusBar('light');
   const r = useResponsiveLayout();
-  const adaptive = useMemo(() => buildDashboardShellStyles(r, { heroPhoneHp: 16 }), [r]);
+  const adaptive = useMemo(() => buildDashboardShellStyles(r, { heroPhoneHp: 21 }), [r]);
   const bottomPadding = useBottomTabPadding(r.isTablet ? 24 : hp(3));
   const { currentProfile } = useAppContext();
 

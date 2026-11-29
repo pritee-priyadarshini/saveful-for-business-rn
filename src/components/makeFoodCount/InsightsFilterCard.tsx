@@ -158,7 +158,7 @@ export function InsightsFilterCard({ organisationName }: { organisationName: str
               accessibilityState={{ selected: on }}
               style={({ pressed }) => [styles.preset, on && styles.presetOn, pressed && styles.pressed]}
             >
-              <AppText variant="meta" color={on ? MFC.white : MFC.purple} style={styles.bold}>
+              <AppText variant="meta" color={on ? MFC.white : MFC.purple} style={styles.bold} numberOfLines={1}>
                 {option.label}
               </AppText>
             </Pressable>

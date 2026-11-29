@@ -410,7 +410,10 @@ export function RestaurantHomeScreen({ navigation }: any) {
           </View>
         )}
 
-        {loadingImpact && !refreshing ? (
+        {/* Skeleton only until the first numbers arrive. Refetches (focus, the impact
+            section below) keep the page: swapping it out would unmount that section,
+            whose own focus fetch would bring the skeleton straight back — a loop. */}
+        {loadingImpact && !businessImpact && !refreshing ? (
           renderSkeleton()
         ) : (
           <>

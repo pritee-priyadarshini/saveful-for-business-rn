@@ -120,6 +120,14 @@ async function resolveSiteIds(
   return { sites, siteIds: sites.map((site) => site.id) };
 }
 
+/**
+ * The scope the screen asked for most recently. A single-site user's Insights
+ * first asks for the organisation, then switches to their site a moment later;
+ * the slower, older request must not write its scope (or its numbers) over the
+ * newer one, or the screen looks in the wrong place and shows zeros.
+ */
+let wantedScope: string | null = null;
+
 async function ensureSites(
   get: () => ImpactAnalyticsState,
   set: (
@@ -168,6 +176,8 @@ async function ensureSites(
   }
 
   const resolved = await resolveSiteIds(siteId, authUser, availableSites);
+  // A newer scope was asked for while this resolved: leave the store to it.
+  if (wantedScope !== nextScope) return null;
   const prev = get().scopeKey === nextScope ? get().cache : null;
   set({
     scopeKey: nextScope,
@@ -215,6 +225,7 @@ export const useImpactStore = create<ImpactAnalyticsState>((set, get) => ({
     }
 
     const nextScope = scopeKeyFor(siteId);
+    wantedScope = nextScope;
     const key = filterCacheKey(filter);
     const { scopeKey, cache } = get();
     const scoped = scopeKey === nextScope ? cache : null;
@@ -240,7 +251,11 @@ export const useImpactStore = create<ImpactAnalyticsState>((set, get) => ({
 
     try {
       const resolved = await ensureSites(get, set, siteId, scopeKey !== nextScope);
-      if (!resolved) return;
+      if (!resolved) {
+        if (wantedScope !== nextScope) return; // the newer request owns the loading flag
+        set({ isStatsLoading: false });
+        return;
+      }
 
       const { sites, siteIds } = resolved;
       if (siteIds.length === 0) {
@@ -301,8 +316,11 @@ export const useImpactStore = create<ImpactAnalyticsState>((set, get) => ({
               preferOrgScope,
             });
 
+      // Superseded by a newer scope while loading: drop it.
+      if (wantedScope !== nextScope) return;
       const prev = get().scopeKey === nextScope ? get().cache : null;
       set({
+        scopeKey: nextScope,
         cache: {
           ...(prev ?? EMPTY_CACHE()),
           sites,
@@ -330,6 +348,7 @@ export const useImpactStore = create<ImpactAnalyticsState>((set, get) => ({
     if (!authUser?.accessToken) return;
 
     const nextScope = scopeKeyFor(siteId);
+    wantedScope = nextScope;
     let { scopeKey, cache } = get();
 
     if (scopeKey !== nextScope || !cache || cache.sites.length === 0) {
@@ -387,7 +406,11 @@ export const useImpactStore = create<ImpactAnalyticsState>((set, get) => ({
         preferOrgScope,
       });
       const current = get().cache;
-      if (!current || get().scopeKey !== nextScope) return;
+      if (!current || get().scopeKey !== nextScope || wantedScope !== nextScope) {
+        // Superseded: the newer request owns the loading flag, unless nothing is newer.
+        if (wantedScope === nextScope) set({ isChartLoading: false });
+        return;
+      }
 
       set({
         cache: {
@@ -412,5 +435,8 @@ export const useImpactStore = create<ImpactAnalyticsState>((set, get) => ({
     ]);
   },
 
-  reset: () => set({ ...INITIAL }),
+  reset: () => {
+    wantedScope = null;
+    set({ ...INITIAL });
+  },
 }));
