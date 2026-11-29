@@ -219,7 +219,7 @@ export function WhatsNewAnnouncement({ onNavigate }: { onNavigate: (to: WhatsNew
 }
 
 function ctaFor(id: WhatsNewFeatureId, access: { canManage: boolean; inGroup: boolean }): { label: string; to: WhatsNewDestination } | null {
-  if (id === 'makeFoodCount') return { label: 'Explore MFC', to: 'makeFoodCount' };
+  if (id === 'makeFoodCount') return { label: 'Explore Make Food Count', to: 'makeFoodCount' };
   if (access.inGroup) return { label: 'Explore Collections', to: 'consolidatedCollections' };
   if (access.canManage) return { label: 'Set up Collections', to: 'consolidatedGroups' };
   // Site staff join through an invitation that shows on Home: nothing to open yet.
@@ -381,43 +381,57 @@ function IntroFeatureCard({ feature, onPress }: { feature: WhatsNewFeature; onPr
       accessibilityHint="Shows how it works"
       style={({ pressed }) => [styles.introCard, { backgroundColor: look.bg }, pressed && styles.pressed]}
     >
-      <View style={styles.introCardIcon}>
-        {look.icon === 'chef-hat' ? (
-          <MaterialCommunityIcons name="chef-hat" size={normalize(22)} color={look.color} />
-        ) : (
-          <Ionicons name={look.icon} size={normalize(21)} color={look.color} />
-        )}
-      </View>
-      <View style={styles.introCardCopy}>
-        <AppText variant="bodyBold" color={MFC.ink} style={styles.introCardTitle} maxFontSizeMultiplier={1.3}>
+      {/* Icon, name on one line, chevron. */}
+      <View style={styles.introCardHead}>
+        <View style={styles.introCardIcon}>
+          {look.icon === 'chef-hat' ? (
+            <MaterialCommunityIcons name="chef-hat" size={normalize(22)} color={look.color} />
+          ) : (
+            <Ionicons name={look.icon} size={normalize(21)} color={look.color} />
+          )}
+        </View>
+        <AppText
+          variant="bodyBold"
+          color={MFC.ink}
+          style={styles.introCardTitle}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          maxFontSizeMultiplier={1.3}
+        >
           {feature.name}
         </AppText>
-        {feature.teaser.map((line) => (
-          <AppText key={line} variant="bodySmall" color={palette.midgray} maxFontSizeMultiplier={1.3}>
-            {line}
-          </AppText>
-        ))}
+        <Ionicons name="chevron-forward" size={normalize(18)} color={look.color} />
       </View>
-      <View style={styles.introCardArt} pointerEvents="none">
-        {feature.id === 'makeFoodCount' ? (
-          <Image source={MFC_HOME_ART} style={styles.introCardImage} resizeMode="cover" />
-        ) : (
-          <View style={styles.flowMini}>
-            <View style={styles.flowMiniOutlets}>
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={styles.flowMiniOutlet}>
-                  <Ionicons name="storefront-outline" size={normalize(11)} color={palette.kale} />
-                </View>
-              ))}
+      {/* The two short lines, and the feature's picture beside them. */}
+      <View style={styles.introCardBody}>
+        <View style={styles.introCardCopy}>
+          {feature.teaser.map((line) => (
+            <AppText key={line} variant="body1" color={palette.midgray} style={styles.introCardTeaser} maxFontSizeMultiplier={1.3}>
+              {line}
+            </AppText>
+          ))}
+        </View>
+        <View style={styles.introCardArt} pointerEvents="none">
+          {feature.id === 'makeFoodCount' ? (
+            <Image source={MFC_HOME_ART} style={styles.introCardImage} resizeMode="cover" />
+          ) : (
+            <View style={styles.flowMini}>
+              <View style={styles.flowMiniOutlets}>
+                {[0, 1, 2].map((i) => (
+                  <View key={i} style={styles.flowMiniOutlet}>
+                    <Ionicons name="storefront-outline" size={normalize(14)} color={palette.kale} />
+                  </View>
+                ))}
+              </View>
+              <Ionicons name="arrow-forward" size={normalize(16)} color={palette.kale} />
+              <View style={styles.flowMiniPin}>
+                <Ionicons name="location" size={normalize(22)} color={palette.white} />
+              </View>
             </View>
-            <Ionicons name="arrow-forward" size={normalize(12)} color={palette.kale} />
-            <View style={styles.flowMiniPin}>
-              <Ionicons name="location" size={normalize(16)} color={palette.white} />
-            </View>
-          </View>
-        )}
+          )}
+        </View>
       </View>
-      <Ionicons name="chevron-forward" size={normalize(16)} color={look.color} style={styles.introCardChevron} />
     </Pressable>
   );
 }
@@ -439,14 +453,15 @@ function FeatureSlide({
   const accent = ACCENT[feature.id];
   const parallax = useParallax(scrollX, index, width);
   const { fontScale } = useWindowDimensions();
-  // The picture takes about half the page, within limits for small phones and tall tablets.
+  // The picture takes about a third of the page, so the words and both buttons fit
+  // without scrolling; within limits for small phones and tall tablets.
   // With large system text, the words get more of the page.
-  const share = fontScale > 1.3 ? 0.36 : 0.47;
-  const visualHeight = Math.round(Math.min(Math.max(height * share, 230), 470));
+  const share = fontScale > 1.3 ? 0.3 : 0.36;
+  const visualHeight = Math.round(Math.min(Math.max(height * share, 200), 400));
   const mfc = feature.id === 'makeFoodCount';
 
   const art = (
-    <Animated.View style={[styles.flexFill, { paddingTop: safeTop + 40, paddingBottom: 34 }, parallax]}>
+    <Animated.View style={[styles.flexFill, { paddingTop: safeTop + 36, paddingBottom: 32 }, parallax]}>
       <Stage art={mfc ? MFC_ART : CC_ART}>{mfc ? <MfcPhone /> : <CollectionBoard />}</Stage>
     </Animated.View>
   );
@@ -576,15 +591,12 @@ const styles = StyleSheet.create({
   stickerText: { letterSpacing: 1 },
   introHeadline: { maxWidth: 420 },
   introSubhead: { marginTop: 10, maxWidth: 380, fontSize: normalize(17), lineHeight: normalize(23) },
-  introCards: { flex: 1, justifyContent: 'center', gap: 14, paddingVertical: 16 },
+  introCards: { flex: 1, justifyContent: 'center', gap: 12, paddingVertical: 12 },
   introCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 96,
+    gap: 6,
     paddingVertical: 14,
     paddingLeft: 14,
-    paddingRight: 10,
+    paddingRight: 12,
     borderRadius: 22,
     shadowColor: '#12061F',
     shadowOffset: { width: 0, height: 8 },
@@ -593,32 +605,34 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   introCardIcon: {
-    width: normalize(44),
-    height: normalize(44),
-    borderRadius: normalize(14),
+    width: normalize(38),
+    height: normalize(38),
+    borderRadius: normalize(12),
     backgroundColor: palette.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  introCardCopy: { flex: 1, minWidth: 0, gap: 1 },
-  introCardTitle: { fontSize: normalize(17), marginBottom: 2 },
-  introCardArt: { width: normalize(76), alignItems: 'center', justifyContent: 'center' },
-  introCardImage: { width: normalize(76), height: normalize(56) },
-  introCardChevron: { marginLeft: -2 },
-  flowMini: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  flowMiniOutlets: { gap: 3 },
+  introCardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  introCardTitle: { flex: 1, minWidth: 0, fontSize: normalize(18) },
+  introCardBody: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  introCardCopy: { flex: 1, minWidth: 0, gap: 2 },
+  introCardTeaser: { lineHeight: normalize(21) },
+  introCardArt: { width: normalize(104), height: normalize(72), alignItems: 'center', justifyContent: 'center' },
+  introCardImage: { width: normalize(104), height: normalize(72) },
+  flowMini: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  flowMiniOutlets: { gap: 4 },
   flowMiniOutlet: {
-    width: normalize(19),
-    height: normalize(19),
-    borderRadius: 6,
+    width: normalize(24),
+    height: normalize(24),
+    borderRadius: 7,
     backgroundColor: palette.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
   flowMiniPin: {
-    width: normalize(28),
-    height: normalize(28),
-    borderRadius: normalize(14),
+    width: normalize(38),
+    height: normalize(38),
+    borderRadius: normalize(19),
     backgroundColor: palette.kale,
     alignItems: 'center',
     justifyContent: 'center',

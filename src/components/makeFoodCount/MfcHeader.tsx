@@ -21,13 +21,15 @@ type Props = {
   siteName?: string | null;
   /** Opens the site switcher. Without it the site name is plain text. */
   onSitePress?: () => void;
+  /** False at the root of a tab (e.g. Insights, for Make Food Count only plans): nothing to go back to. */
+  showBack?: boolean;
 };
 
 /**
  * Compact top bar for Make Food Count: back, title and site on one 56pt row.
  * Eggplant bar with a white title; the controls sit on white so they read as buttons.
  */
-export function MfcHeader({ title = 'Make Food Count', siteName, onSitePress }: Props) {
+export function MfcHeader({ title = 'Make Food Count', siteName, onSitePress, showBack = true }: Props) {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const site = siteName?.trim();
@@ -53,6 +55,7 @@ export function MfcHeader({ title = 'Make Food Count', siteName, onSitePress }: 
       <StatusBar style="light" translucent backgroundColor="transparent" />
       <View style={[styles.bar, { paddingTop: insets.top + HEADER_GAP_TOP }]}>
         <View style={styles.row}>
+          {showBack ? (
           <Pressable
             onPress={onBack}
             hitSlop={8}
@@ -62,6 +65,7 @@ export function MfcHeader({ title = 'Make Food Count', siteName, onSitePress }: 
           >
             <Ionicons name="arrow-back" size={normalize(24)} color={palette.white} />
           </Pressable>
+          ) : null}
           <AppText variant="bodyBold" color={palette.white} style={styles.title} numberOfLines={1} accessibilityRole="header">
             {title}
           </AppText>

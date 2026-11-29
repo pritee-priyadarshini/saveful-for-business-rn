@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
 import { AppText } from '@/components/AppText';
@@ -13,7 +13,7 @@ import { normalize } from '@/utils/responsive';
 const ART = require('../../../assets/newmfc/make-food-count-home.png');
 
 /**
- * Home card for Make Food Count: NEW pill, chef-hat mark, title and line, its
+ * Home card for Make Food Count: NEW pill, title and line, its
  * picture on the right, the purple "Record Food Waste →" button and two shortcuts.
  * Same frame as the Saveful Connect card beside it (HomeFeatureCard).
  */
@@ -53,7 +53,6 @@ export function MakeFoodCountCard({ style }: { style?: StyleProp<ViewStyle> }) {
           </AppText>
         </View>
       }
-      icon={<MaterialCommunityIcons name="chef-hat" size={normalize(26)} color={MFC.purple} />}
       title="Make Food Count"
       titleColor={MFC.ink}
       body="Record food waste, understand where it comes from and choose the best next step."
@@ -64,12 +63,12 @@ export function MakeFoodCountCard({ style }: { style?: StyleProp<ViewStyle> }) {
         <Pressable
           onPress={() => requireModule(open)}
           accessibilityRole="button"
-          accessibilityLabel="Make Food Count is not in your plan. See what it includes"
+          accessibilityLabel="Make Food Count is not in your plan. Add it to your plan"
           style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
         >
-          <Ionicons name="lock-closed" size={normalize(16)} color={MFC.white} />
+          <Ionicons name="add-circle-outline" size={normalize(18)} color={MFC.white} />
           <AppText variant="bodyBold" color={MFC.white} numberOfLines={1} style={styles.ctaText}>
-            Not in your plan
+            Add to your plan
           </AppText>
           <Ionicons name="arrow-forward" size={normalize(18)} color={MFC.white} />
         </Pressable>
@@ -96,7 +95,7 @@ export function MakeFoodCountCard({ style }: { style?: StyleProp<ViewStyle> }) {
         />
         <IconButton
           icon="pie-chart-outline"
-          label="Food Impact insights"
+          label="Food Tracking insights"
           tint={MFC.greenBg}
           color={MFC.greenText}
           onPress={() => navigation.navigate('MakeFoodCount', { screen: 'MfcFoodImpact' })}

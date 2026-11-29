@@ -74,12 +74,12 @@ const HEADER_BY_ROUTE: Record<keyof MakeFoodCountStackParamList, { title: string
   MfcSources: { title: 'Make Food Count', showSite: true },
   MfcRecord: { title: 'Make Food Count', showSite: true },
   MfcSummary: { title: 'Make Food Count', showSite: true },
-  MfcFoodImpact: { title: 'Food Impact', showSite: true },
-  MfcSourceDrilldown: { title: 'Food Impact', showSite: true },
+  MfcFoodImpact: { title: 'Food Tracking', showSite: true },
+  MfcSourceDrilldown: { title: 'Food Tracking', showSite: true },
   MfcRecentRecords: { title: 'Recent records', showSite: true },
 };
 
-function MfcStackHeader({ routeName }: { routeName: string }) {
+export function MfcStackHeader({ routeName }: { routeName: string }) {
   const config = HEADER_BY_ROUTE[routeName as keyof MakeFoodCountStackParamList] ?? HEADER_BY_ROUTE.MfcSources;
   const siteId = useMakeFoodCountStore((state) => state.siteId);
   const recordId = useMakeFoodCountStore((state) => state.recordId);

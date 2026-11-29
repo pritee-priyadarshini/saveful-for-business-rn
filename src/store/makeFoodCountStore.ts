@@ -75,6 +75,8 @@ type MakeFoodCountState = MfcPersistedDraft & {
   setSources: (sources: FoodSource[]) => void;
   setLineQty: (line: MfcLineIdentity, qtyKg: number | null) => void;
   setLineFit: (line: MfcLineIdentity, fitForHumans: boolean) => void;
+  /** What the food was, on describable rows (Overproduction "Other"). */
+  setLineDescription: (line: MfcLineIdentity, description: string) => void;
   /** POST /records (idempotent on clientRequestId). Returns the record id, or null on failure. */
   createOrLoadDraft: (params?: { siteId?: number; sources?: FoodSource[] }) => Promise<number | null>;
   loadRecord: (id: number) => Promise<RecordDetail | null>;
@@ -146,6 +148,7 @@ function toDraftLine(line: FoodRecordLine): MfcDraftLine {
     source: line.source,
     category: line.category,
     subtype: line.subtype,
+    description: line.description ?? null,
     qtyKg: line.qtyKg > 0 ? line.qtyKg : null,
     // No Fit-for-humans tick in the app: all Overproduction is offered for people.
     fitForHumans: line.source === 'OVERPRODUCTION',
@@ -158,6 +161,7 @@ function toWritePayload(line: MfcDraftLine): LineWritePayload {
     source: line.source,
     category: line.category,
     ...(line.subtype ? { subtype: line.subtype } : {}),
+    ...(line.description?.trim() ? { description: line.description.trim() } : {}),
     qtyKg: roundKg(line.qtyKg as number),
     // All Overproduction is offered for the people listing; the kitchen lowers amounts there if needed.
     fitForHumans: line.source === 'OVERPRODUCTION',
@@ -346,6 +350,19 @@ export const useMakeFoodCountStore = create<MakeFoodCountState>()(
               [line.clientKey]: {
                 ...(current ?? { ...line, fitForHumans: line.source === 'OVERPRODUCTION' }),
                 qtyKg: qty,
+              },
+            },
+          });
+        },
+
+        setLineDescription(line, description) {
+          const current = get().lines[line.clientKey];
+          markDirty({
+            lines: {
+              ...get().lines,
+              [line.clientKey]: {
+                ...(current ?? { ...line, qtyKg: null, fitForHumans: line.source === 'OVERPRODUCTION' }),
+                description,
               },
             },
           });

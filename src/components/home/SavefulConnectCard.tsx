@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
 import { AppText } from '@/components/AppText';
@@ -30,7 +30,6 @@ export function SavefulConnectCard({ style }: { style?: StyleProp<ViewStyle> }) 
   return (
     <HomeFeatureCard
       style={style}
-      icon={<MaterialCommunityIcons name="hand-heart-outline" size={normalize(26)} color={CONNECT.green} />}
       title="Saveful Connect"
       titleColor={CONNECT.ink}
       body="Redirect surplus edible & non-edible food to local charities and communities."
@@ -41,13 +40,13 @@ export function SavefulConnectCard({ style }: { style?: StyleProp<ViewStyle> }) 
         onPress={() => requireModule(listSurplus)}
         accessibilityRole="button"
         accessibilityLabel={
-          locked ? 'Saveful Connect is not in your plan. See what it includes' : 'List surplus food'
+          locked ? 'Saveful Connect is not in your plan. Add it to your plan' : 'List surplus food'
         }
         style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
       >
-        {locked ? <Ionicons name="lock-closed" size={normalize(16)} color={palette.white} /> : null}
+        {locked ? <Ionicons name="add-circle-outline" size={normalize(18)} color={palette.white} /> : null}
         <AppText variant="bodyBold" color={palette.white} numberOfLines={1} style={styles.ctaText}>
-          {locked ? 'Not in your plan' : 'List Surplus'}
+          {locked ? 'Add to your plan' : 'List Surplus'}
         </AppText>
         <Ionicons name="arrow-forward" size={normalize(18)} color={palette.white} />
       </Pressable>

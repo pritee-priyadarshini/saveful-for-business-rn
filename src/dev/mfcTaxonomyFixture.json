@@ -2,7 +2,8 @@
   "taxonomyVersion": "2026-11-27.1",
   "limits": {
     "maxKgPerLine": 500,
-    "decimals": 2
+    "decimals": 2,
+    "maxDescriptionLength": 80
   },
   "entries": [
     {
@@ -154,7 +155,8 @@
       "imageKey": "other",
       "listingName": "Other",
       "listingIconKey": "other",
-      "fitAllowed": true
+      "fitAllowed": true,
+      "describable": true
     },
     {
       "source": "SPOILAGE",

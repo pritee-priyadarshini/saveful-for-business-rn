@@ -10,7 +10,7 @@ import { CharityAnalyticsScreen } from '../screens/charity/CharityAnalyticsScree
 import { CharityDiscoverScreen } from '../screens/charity/CharityDiscoverScreen';
 import MultiCharityManageSitesScreen from '../screens/charity/MultiCharityManageSitesScreen';
 import ManageSitesScreen from '../screens/restaurant/ManageSitesScreen';
-import { RestaurantAnalyticsScreen } from '../screens/restaurant/RestaurantAnalyticsScreen';
+import { InsightsTab } from './InsightsTab';
 import { RestaurantHomeScreen } from '../screens/restaurant/RestaurantHomeScreen';
 import { CharityUpdatesScreen } from '../screens/charity/CharityUpdatesScreen';
 import { ProfileScreen } from '../screens/shared/ProfileScreen';
@@ -257,7 +257,7 @@ export function RoleTabs() {
           options={{ unmountOnBlur: true }}
           listeners={listingsTabListeners('Listings', 'RestaurantListings')}
         />
-        <RestaurantTab.Screen component={RestaurantAnalyticsScreen} name="Insights" />
+        <RestaurantTab.Screen component={InsightsTab} name="Insights" />
         <RestaurantTab.Screen component={RestaurantUpdatesScreen} name="Updates" />
         <RestaurantTab.Screen component={ProfileScreen} name="Account" />
       </RestaurantTab.Navigator>
@@ -274,7 +274,7 @@ export function RoleTabs() {
           options={{ unmountOnBlur: true }}
           listeners={listingsTabListeners('Listings', 'RestaurantListings')}
         />
-        <RestaurantTab.Screen component={RestaurantAnalyticsScreen} name="Insights" />
+        <RestaurantTab.Screen component={InsightsTab} name="Insights" />
         <RestaurantTab.Screen component={RestaurantUpdatesScreen} name="Updates" />
         <RestaurantTab.Screen component={ProfileScreen} name="Account" />
       </RestaurantTab.Navigator>
@@ -290,7 +290,7 @@ export function RoleTabs() {
         options={{ unmountOnBlur: true }}
         listeners={listingsTabListeners('Listings', 'RestaurantListings')}
       />
-      <RestaurantTab.Screen component={RestaurantAnalyticsScreen} name="Insights" />
+      <RestaurantTab.Screen component={InsightsTab} name="Insights" />
       <RestaurantTab.Screen component={RestaurantUpdatesScreen} name="Updates" />
       <RestaurantTab.Screen component={ProfileScreen} name="Account" />
     </RestaurantTab.Navigator>

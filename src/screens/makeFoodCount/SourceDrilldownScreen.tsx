@@ -45,7 +45,8 @@ export function SourceDrilldownScreen() {
     }
   }, [loadSourceDrilldown, source]);
 
-  const backToImpact = () => navigation.navigate('MfcFoodImpact');
+  // Food Tracking is always the screen underneath (in the Make Food Count stack or the Insights tab).
+  const backToImpact = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MfcFoodImpact'));
 
   const data = entry?.data ?? null;
   const loading = entry?.loading ?? !entry;
@@ -81,7 +82,7 @@ export function SourceDrilldownScreen() {
           </View>
         </View>
         <AppText variant="meta" color={palette.stone}>
-          {`${formatDisplayDate(from)} – ${formatDisplayDate(to)}, with your Food Impact filters`}
+          {`${formatDisplayDate(from)} – ${formatDisplayDate(to)}, with your Food Tracking filters`}
         </AppText>
 
         {error && !loading ? (
@@ -102,7 +103,7 @@ export function SourceDrilldownScreen() {
             icon="nutrition-outline"
             title={`No ${meta.label.toLowerCase()} recorded`}
             body="Nothing in this category matches the current filters."
-            action={<MfcCta label="Back to Food Impact" variant="secondary" onPress={backToImpact} />}
+            action={<MfcCta label="Back to Food Tracking" variant="secondary" onPress={backToImpact} />}
           />
         ) : null}
 
@@ -129,7 +130,12 @@ export function SourceDrilldownScreen() {
                 <AppText variant="bodyBold" color={MFC.purple} style={styles.cardTitle} accessibilityRole="header">
                   Redistribution destinations
                 </AppText>
-                <DestinationList destinations={data.destinations} recoveredKg={data.recoveredKg} />
+                {/* Only overproduction can go to charities; the other sources leave that row out. */}
+                <DestinationList
+                  destinations={data.destinations}
+                  recoveredKg={data.recoveredKg}
+                  hide={source === 'OVERPRODUCTION' ? [] : ['FOOD_FOR_PEOPLE']}
+                />
               </MfcCard>
             </View>
           </View>

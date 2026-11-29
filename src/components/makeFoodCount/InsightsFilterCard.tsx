@@ -210,7 +210,7 @@ export function InsightsFilterCard({ organisationName }: { organisationName: str
           setSheetOpen(false);
         }}
         title="Filters"
-        subtitle={organisationName ? `${organisationName} · applies to every Food Impact view` : 'Applies to every Food Impact view'}
+        subtitle={organisationName ? `${organisationName} · applies to every Food Tracking view` : 'Applies to every Food Tracking view'}
       >
         <View style={styles.sheetBody}>
           <View style={styles.grid}>

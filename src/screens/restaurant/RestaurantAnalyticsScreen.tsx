@@ -23,9 +23,8 @@ import { useTransparentStatusBar } from '@/hooks/useTransparentStatusBar';
 import { useBottomTabPadding, useSafeBottomPadding } from '@/hooks/useBottomTabPadding';
 import { useImpactAnalytics } from '@/hooks/useImpactAnalytics';
 import { ImpactDateFilter } from '@/components/ImpactDateFilter';
-import { FoodImpactEntryCard } from '@/components/makeFoodCount/FoodImpactEntryCard';
-import { MFC_ENABLED } from '@/config/features';
-import { useModuleGate } from '@/hooks/useModuleGate';
+import { InsightsHubCards, mfcRangeFor } from '@/components/insights/InsightsHubCards';
+import { useMfcInsightsStore } from '@/store/mfcInsightsStore';
 import { ImpactSiteSelector } from '@/components/ImpactSiteSelector';
 import { SpecificFoodSavings } from '@/components/SpecificFoodSavings';
 import { DonationRecipients } from '@/components/DonationRecipients';
@@ -121,10 +120,16 @@ const chartConfig = {
 export function RestaurantAnalyticsScreen({
   navigation,
   variant = 'tab',
+  hub = false,
 }: {
   navigation?: any;
-  /** `stack` = opened from Manage Sites (back overlay; same layout as Insights). */
+  /** `stack` = opened from Manage Sites or the Insights hub (back overlay; same layout as Insights). */
   variant?: 'tab' | 'stack';
+  /**
+   * Organisations with both modules: the same header and period, then one card per
+   * module (Food Tracking, Food Redistribution) instead of the full Saveful Connect page.
+   */
+  hub?: boolean;
 }) {
   useTransparentStatusBar('light');
   const r = useResponsiveLayout();
@@ -139,7 +144,6 @@ export function RestaurantAnalyticsScreen({
   const { currentProfile, selectedRole } = useAppContext();
   const authUser = useAuthStore((state) => state.authUser);
   const entitlements = useSubscriptionStore((s) => s.entitlements);
-  const mfcGate = useModuleGate('MFC');
   const showFoodSavings = canShowSpecificFoodSavings(entitlements);
   const showRecipients = canShowDonationRecipients(entitlements);
   const showReportDownload = canDownloadImpactReports(entitlements);
@@ -555,7 +559,7 @@ export function RestaurantAnalyticsScreen({
                   style={[styles.heroSubtitle, adaptive.heroSubtitle]}
                   numberOfLines={2}
                 >
-                  See the difference your surplus makes
+                  See the difference your food savings make.
                 </AppText>
               </View>
 
@@ -580,7 +584,7 @@ export function RestaurantAnalyticsScreen({
         </HeroHeader>
 
         <View style={[styles.mainContent, adaptive.mainContent]}>
-          {variant !== 'stack' ? (
+          {variant !== 'stack' && !hub ? (
             <Pressable
               style={({ pressed }) => [
                 styles.createBtn,
@@ -613,18 +617,24 @@ export function RestaurantAnalyticsScreen({
             </Pressable>
           ) : null}
 
-          {/* Make Food Count insights (the deck's Insights page). */}
-          {MFC_ENABLED && !mfcGate.hidden ? (
-            <FoodImpactEntryCard
-              onPress={() =>
-                mfcGate.requireModule(() =>
-                  stackNavigation.navigate('MakeFoodCount', { screen: 'MfcFoodImpact' }),
-                )
-              }
-              style={styles.foodImpactCard}
-            />
-          ) : null}
-
+          {hub ? (
+            <>
+              <ImpactDateFilter filter={filter} onChange={setFilter} />
+              <InsightsHubCards
+                filter={filter}
+                stats={stats}
+                refreshNonce={foodsRefreshNonce}
+                onOpenTracking={() => {
+                  // Open Food Tracking on the same period the hub shows.
+                  const { from, to } = mfcRangeFor(filter);
+                  useMfcInsightsStore.getState().setRange(from, to);
+                  stackNavigation.navigate('MakeFoodCount', { screen: 'MfcFoodImpact' });
+                }}
+                onOpenRedistribution={() => stackNavigation.navigate('InsightsRedistribution')}
+              />
+            </>
+          ) : (
+          <>
           <View style={styles.siteSelectorSlot}>
             <ImpactSiteSelector
               sites={sites}
@@ -739,6 +749,8 @@ export function RestaurantAnalyticsScreen({
               organisationName={currentProfile.organization}
             />
           ) : null}
+          </>
+          )}
         </View>
       </ScrollView>
     </Screen>
@@ -853,7 +865,6 @@ const styles = StyleSheet.create({
     marginBottom: hp(0.5),
   },
 
-  foodImpactCard: { marginBottom: hp(1.5) },
 
   reportLink: {
     flexDirection: 'row',

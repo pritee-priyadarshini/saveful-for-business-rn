@@ -42,11 +42,15 @@ export type TaxonomyEntry = {
   fitAllowed: boolean;
   /** Present for the group rows (Meat & poultry, Seafood). */
   subtypes?: TaxonomySubtype[];
+  /** The row has an open text field for what the food was (Overproduction "Other"). */
+  describable?: boolean;
 };
 
 export type TaxonomyLimits = {
   maxKgPerLine: number;
   decimals: number;
+  /** Longest description on a describable row. */
+  maxDescriptionLength: number;
 };
 
 export type Taxonomy = {
@@ -67,6 +71,8 @@ export type FoodRecordLine = {
   category: string;
   /** Taxonomy subtype key, e.g. "chicken". */
   subtype: string | null;
+  /** What the food was, on describable rows only (Overproduction "Other"). */
+  description?: string | null;
   qtyKg: number;
   fitForHumans: boolean;
   /** Set on soft-deleted lines; such lines never count. */
@@ -308,6 +314,7 @@ export type LineWritePayload = {
   source: FoodSource;
   category: string;
   subtype?: string;
+  description?: string;
   qtyKg: number;
   fitForHumans?: boolean;
 };
@@ -357,6 +364,8 @@ export type MfcDraftLine = MfcLineIdentity & {
   id?: number;
   qtyKg: number | null;
   fitForHumans: boolean;
+  /** Open text on describable rows (Overproduction "Other"). */
+  description?: string | null;
 };
 
 /** A listing the server refused to change, shown inline against its line. */

@@ -105,7 +105,7 @@ function sourcesOf(value: unknown): FoodSource[] {
 
 // ─── Normalisers ─────────────────────────────────────────────────────────────
 
-const DEFAULT_LIMITS = { maxKgPerLine: 500, decimals: 2 };
+const DEFAULT_LIMITS = { maxKgPerLine: 500, decimals: 2, maxDescriptionLength: 80 };
 
 function normalizeSubtype(value: unknown): TaxonomySubtype {
   const record = asRecord(value) ?? {};
@@ -134,6 +134,8 @@ function normalizeTaxonomyEntry(value: unknown): TaxonomyEntry {
     listingIconKey: strOrNull(record.listingIconKey),
     fitAllowed: record.fitAllowed == null ? source === 'OVERPRODUCTION' : Boolean(record.fitAllowed),
     ...(subtypes.length ? { subtypes } : {}),
+    // Older servers don't send it: no open field there (they would refuse the text anyway).
+    ...(record.describable ? { describable: true } : {}),
   };
 }
 
@@ -148,6 +150,7 @@ export function normalizeTaxonomy(value: unknown): Taxonomy {
     limits: {
       maxKgPerLine: num(limits.maxKgPerLine ?? record.maxKgPerLine, DEFAULT_LIMITS.maxKgPerLine),
       decimals: num(limits.decimals ?? record.decimals, DEFAULT_LIMITS.decimals),
+      maxDescriptionLength: num(limits.maxDescriptionLength, DEFAULT_LIMITS.maxDescriptionLength),
     },
   };
 }
@@ -173,6 +176,7 @@ export function normalizeLine(value: unknown): FoodRecordLine {
     source,
     category: str(record.category),
     subtype: strOrNull(record.subtype),
+    description: strOrNull(record.description),
     qtyKg: kg(record.qtyKg),
     // Server forces false for every source but Overproduction.
     fitForHumans: source === 'OVERPRODUCTION' && Boolean(record.fitForHumans),
@@ -563,6 +567,8 @@ function lineBody(line: LineWritePayload): Record<string, unknown> {
     source: line.source,
     category: line.category,
     subtype: line.subtype,
+    // Left out when blank, so a server without the field never sees it.
+    description: line.description?.trim(),
     qtyKg: roundKg(line.qtyKg),
     fitForHumans: line.fitForHumans,
   });

@@ -92,6 +92,7 @@ export function RecordScreen() {
   const writeBlocked = useMakeFoodCountStore((state) => state.writeBlocked);
   const setLineQty = useMakeFoodCountStore((state) => state.setLineQty);
   const setLineFit = useMakeFoodCountStore((state) => state.setLineFit);
+  const setLineDescription = useMakeFoodCountStore((state) => state.setLineDescription);
   const selectSource = useMakeFoodCountStore((state) => state.selectSource);
   const flushNow = useMakeFoodCountStore((state) => state.flushNow);
   const dismissConflict = useMakeFoodCountStore((state) => state.dismissConflict);
@@ -347,7 +348,7 @@ export function RecordScreen() {
       );
     }
     const identity = lineIdentity(entry);
-    return (
+    const row = (
       <FoodRow
         key={entry.key}
         identity={identity}
@@ -362,6 +363,23 @@ export function RecordScreen() {
         onChangeQty={onChangeQty}
         onToggleFit={onToggleFit}
       />
+    );
+    if (!entry.describable) return row;
+    // "Other": an open field for what the food was. It also names the item if it is listed later.
+    return (
+      <View key={entry.key}>
+        {row}
+        <TextInput
+          value={lines[identity.clientKey]?.description ?? ''}
+          onChangeText={(value) => setLineDescription(identity, value)}
+          placeholder="What was it? e.g. sushi rolls"
+          placeholderTextColor={MFC.muted}
+          maxLength={taxonomy?.limits.maxDescriptionLength ?? 80}
+          accessibilityLabel={`${entry.label}: what was it?`}
+          returnKeyType="done"
+          style={styles.describeInput}
+        />
+      </View>
     );
   };
 
@@ -786,6 +804,19 @@ const styles = StyleSheet.create({
     color: MFC.ink,
   },
   inputError: { borderColor: palette.danger, borderWidth: 1.5 },
+  describeInput: {
+    minHeight: 44,
+    marginTop: 4,
+    marginBottom: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: MFC.inputBorder,
+    backgroundColor: MFC.white,
+    paddingHorizontal: 12,
+    fontFamily: 'Saveful-Regular',
+    fontSize: normalize(15),
+    color: MFC.ink,
+  },
   kg: { width: KG_WIDTH },
   fitCell: { alignItems: 'center', justifyContent: 'center' },
   checkHit: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },

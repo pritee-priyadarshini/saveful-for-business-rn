@@ -131,11 +131,14 @@ export function useDestinationRows(destinations: InsightsDestination[]): Destina
 export function DestinationList({
   destinations,
   recoveredKg,
+  hide = [],
 }: {
   destinations: InsightsDestination[];
   recoveredKg: number;
+  /** Destination keys that don't apply here; shown anyway if they hold any food. */
+  hide?: string[];
 }) {
-  const rows = useDestinationRows(destinations);
+  const rows = useDestinationRows(destinations).filter((row) => row.kg > 0 || !hide.includes(row.key));
   // Never show a share above 100%, even if the destination figures and the recovered total disagree.
   const denominator = Math.max(recoveredKg, rows.reduce((sum, row) => sum + row.kg, 0));
 

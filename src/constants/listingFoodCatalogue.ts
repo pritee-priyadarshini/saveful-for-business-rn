@@ -97,7 +97,7 @@ const PEOPLE_PLACEMENT: Record<string, Placement> = {
   seafood: { group: 'Seafood', nest: true },
   snacks: { group: 'Snacks', nest: false },
   drinks: { group: 'Drinks', nest: false },
-  other: { group: 'Other', nest: false },
+  // `other` has no row: the line keeps its own name (the kitchen's description, else "Other").
 };
 
 /**

@@ -16,7 +16,7 @@ import { normalize } from '@/utils/responsive';
 
 /**
  * The shared frame of the Home feature cards (Make Food Count, Saveful Connect):
- * white card, optional pill, icon + title, one line of copy, a picture on the
+ * white card, optional pill, title (with an optional icon), one line of copy, a picture on the
  * right, and the card's actions underneath. Both cards use it so they always match.
  */
 export function HomeFeatureCard({
@@ -31,7 +31,8 @@ export function HomeFeatureCard({
   children,
 }: {
   pill?: React.ReactNode;
-  icon: React.ReactNode;
+  /** Optional mark before the title. The Home cards leave it out to keep them uncluttered. */
+  icon?: React.ReactNode;
   title: string;
   titleColor: string;
   body: string;
@@ -53,7 +54,7 @@ export function HomeFeatureCard({
         <View style={styles.copy}>
           {pill}
           <View style={styles.titleRow}>
-            {icon}
+            {icon ?? null}
             <AppText variant="subheading" color={titleColor} style={styles.title} numberOfLines={2}>
               {title}
             </AppText>
