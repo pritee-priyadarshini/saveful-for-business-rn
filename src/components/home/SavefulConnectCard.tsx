@@ -32,7 +32,12 @@ export function SavefulConnectCard({ style }: { style?: StyleProp<ViewStyle> }) 
       style={style}
       title="Saveful Connect"
       titleColor={CONNECT.ink}
-      body="Redirect surplus edible & non-edible food to local charities and communities."
+      tagline={locked ? 'Make more of your surplus food.' : undefined}
+      body={
+        locked
+          ? 'Connect with local charities, coordinate collections and see the difference your surplus food makes.'
+          : 'Redirect surplus edible & non-edible food to local charities and communities.'
+      }
       bodyColor={CONNECT.ink}
       image={ART}
     >
@@ -40,13 +45,12 @@ export function SavefulConnectCard({ style }: { style?: StyleProp<ViewStyle> }) 
         onPress={() => requireModule(listSurplus)}
         accessibilityRole="button"
         accessibilityLabel={
-          locked ? 'Saveful Connect is not in your plan. Add it to your plan' : 'List surplus food'
+          locked ? 'Saveful Connect is not on your plan. Discover Saveful Connect' : 'List surplus food'
         }
         style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
       >
-        {locked ? <Ionicons name="add-circle-outline" size={normalize(18)} color={palette.white} /> : null}
         <AppText variant="bodyBold" color={palette.white} numberOfLines={1} style={styles.ctaText}>
-          {locked ? 'Add to your plan' : 'List Surplus'}
+          {locked ? 'Discover Saveful Connect' : 'List Surplus'}
         </AppText>
         <Ionicons name="arrow-forward" size={normalize(18)} color={palette.white} />
       </Pressable>

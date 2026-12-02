@@ -21,7 +21,7 @@ import { palette } from '../../theme/colors';
 import { foodListingService } from '../../services/foodListing.service';
 import { useListingsStore } from '../../store/listingsStore';
 import { getSitePickupCoords, getSitePostcode } from '../../utils/listingLocation';
-import { resolveListingSiteId } from '../../utils/listingSite';
+import { resolveListingSiteIdFor } from '../../utils/listingSite';
 import { isBusinessMultiHeadOffice } from '../../utils/defaultHqSite';
 import { estimateCo2AvoidedKg, estimateMealsSaved, formatCo2AvoidedKg, resolveFoodIconSource, type FoodIconKey } from '../../utils/foodListing';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -428,7 +428,7 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
       return;
     }
 
-    const resolvedSiteId = await resolveListingSiteId(authUser);
+    const resolvedSiteId = await resolveListingSiteIdFor(authUser, mfc?.recordId);
     if (!resolvedSiteId) {
       if (isBusinessMultiHeadOffice(authUser)) {
         showSubscriptionRequiredPrompt({

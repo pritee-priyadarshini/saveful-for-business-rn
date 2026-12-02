@@ -28,7 +28,7 @@ import { ModuleUpsellPanel } from '@/components/plans/ModuleUpsellPanel';
 import { makeFoodCountService, readMfcError } from '@/services/makeFoodCount.service';
 import { useMakeFoodCountStore } from '@/store/makeFoodCountStore';
 import { palette } from '@/theme/colors';
-import { showSuccessAlert } from '@/utils/apiError';
+import { showAppAlert } from '@/store/appAlertStore';
 import { elevation } from '@/theme/elevation';
 import type { FoodListingKind, FoodSource, KindOutcome, MfcListingRouteParams } from '@/types/makeFoodCount';
 import { buildSummaryTable, formatKg, kindAvailableKg, type SummaryRow } from '@/utils/makeFoodCountSummary';
@@ -173,7 +173,19 @@ export function SummaryScreen() {
         // Saved: the next recording must start a fresh record, so the open draft is cleared.
         useMakeFoodCountStore.getState().clearDraft();
         navigation.navigate('Tabs', { screen: 'Home' });
-        showSuccessAlert(`${formatKg(totalKg)} of food recorded. It's kept as a record only; nothing was listed.`, 'Record saved');
+        // One last way to list surplus, for organisations with Saveful Connect.
+        showAppAlert({
+          variant: 'success',
+          title: 'Record saved',
+          message: `${formatKg(totalKg)} of food recorded. It's kept as a record only; nothing was listed.`,
+          confirmLabel: 'Ok',
+          ...(connectGate.locked
+            ? {}
+            : {
+                secondaryLabel: 'List Surplus',
+                onSecondary: () => navigation.navigate('Tabs', { screen: 'Listings', params: { screen: 'Surplus' } }),
+              }),
+        });
       } finally {
         setBusyKind(null);
       }

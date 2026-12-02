@@ -39,6 +39,8 @@ export function AppAlertHost() {
   const destructive = useAppAlertStore((s) => s.destructive);
   const onConfirm = useAppAlertStore((s) => s.onConfirm);
   const onCancel = useAppAlertStore((s) => s.onCancel);
+  const secondaryLabel = useAppAlertStore((s) => s.secondaryLabel);
+  const onSecondary = useAppAlertStore((s) => s.onSecondary);
   const close = useAppAlertStore((s) => s.close);
   const setLoading = useAppAlertStore((s) => s.setLoading);
 
@@ -127,6 +129,22 @@ export function AppAlertHost() {
                 {loading ? 'Please wait…' : confirmLabel}
               </AppText>
             </Pressable>
+
+            {!isConfirm && secondaryLabel ? (
+              <Pressable
+                style={[styles.btn, styles.btnGhost, loading && styles.btnDisabled]}
+                disabled={loading}
+                onPress={() => {
+                  close();
+                  onSecondary?.();
+                }}
+                accessibilityRole="button"
+              >
+                <AppText variant="bodyBold" style={styles.btnGhostText}>
+                  {secondaryLabel}
+                </AppText>
+              </Pressable>
+            ) : null}
 
             {showCancel ? (
               <Pressable

@@ -84,7 +84,8 @@ export function planPriceForCycle(
 ): { amount: string; suffix: string } {
   const annual = cycle === 'annual';
   const amount = formatPlanPrice(annual ? plan.priceAnnual : plan.priceMonthly, plan.currency);
-  const suffix = `${annual ? '/year' : '/month'}${plan.isPerSite ? ' per site' : ''}`;
+  // "per site/month" as in the plans design; flat plans keep "/month".
+  const suffix = plan.isPerSite ? `per site/${annual ? 'year' : 'month'}` : annual ? '/year' : '/month';
   return { amount, suffix };
 }
 
@@ -321,4 +322,87 @@ export function planCtaLabel(
       : `Start subscription for ${plan.displayName}`;
   }
   return planRelationLabel(relation, plan.displayName, { plan, currentPlan });
+}
+
+// ─── Upgrade offer: one module → Complete Solution ───────────────────────────
+
+/** What moving from one module to Complete Solution costs and saves, for the plans screens. */
+export type UpgradeOffer = {
+  complete: AvailablePlan;
+  /** The org's current plan, as listed in the catalogue. */
+  current: AvailablePlan;
+  /** The other module on its own, when listed — for the "compared to separate modules" saving. */
+  other: AvailablePlan | null;
+  /** The module the org would gain. */
+  missing: Exclude<PlanModule, 'COMPLETE'>;
+  /** "A$30" — Complete minus the current plan, per site (or per org) per cycle. */
+  extra: string;
+  /** "A$39" — both modules bought separately minus Complete; null when there is no saving. */
+  saving: string | null;
+  /** "per site/month", "per month", "per site/year", "per year". */
+  unit: string;
+  /** "month" or "year". */
+  period: 'month' | 'year';
+  perSite: boolean;
+  /** Sites the new plan would bill (1 for flat-priced plans). */
+  sites: number;
+  /** "A$396" — what Complete comes to for the org each cycle. */
+  newTotal: string;
+};
+
+function priceFor(plan: AvailablePlan, cycle: BillingCycle): number | null {
+  const value = cycle === 'annual' ? plan.priceAnnual : plan.priceMonthly;
+  return value == null ? null : Number(value);
+}
+
+/**
+ * The upgrade the plans screens pitch to an org on one module: what Complete
+ * Solution costs on top of what they pay, what it saves against buying both
+ * modules, and the new total. null when there is nothing to pitch — no plan,
+ * already on Complete, Enterprise, a legacy plan with an unknown price, or no
+ * Complete plan at the same scope.
+ */
+export function planUpgradeOffer(params: {
+  plans: AvailablePlan[];
+  currentPlan: PlanRef | null;
+  cycle: BillingCycle;
+  siteCount: number;
+}): UpgradeOffer | null {
+  const { plans, currentPlan, cycle, siteCount } = params;
+  if (!currentPlan || currentPlan.module === 'COMPLETE') return null;
+
+  const purchasable = plans.filter((plan) => !plan.contactSalesOnly);
+  const current = purchasable.find((plan) => plan.id === currentPlan.id);
+  if (!current) return null;
+  const complete = purchasable.find((plan) => plan.module === 'COMPLETE' && plan.scope === current.scope);
+  if (!complete) return null;
+
+  const missing = current.module === 'MFC' ? 'CONNECT' : 'MFC';
+  const other = purchasable.find((plan) => plan.module === missing && plan.scope === current.scope) ?? null;
+
+  const completePrice = priceFor(complete, cycle);
+  const currentPrice = priceFor(current, cycle);
+  if (completePrice == null || currentPrice == null || completePrice <= currentPrice) return null;
+
+  const otherPrice = other ? priceFor(other, cycle) : null;
+  const savingValue = otherPrice == null ? null : currentPrice + otherPrice - completePrice;
+
+  const period = cycle === 'annual' ? 'year' : 'month';
+  const perSite = complete.isPerSite;
+  const sites = perSite ? Math.max(1, Math.floor(siteCount) || 0) : 1;
+  const currency = complete.currency;
+
+  return {
+    complete,
+    current,
+    other,
+    missing,
+    extra: formatPlanPrice(completePrice - currentPrice, currency),
+    saving: savingValue != null && savingValue > 0 ? formatPlanPrice(savingValue, currency) : null,
+    unit: perSite ? `per site/${period}` : `per ${period}`,
+    period,
+    perSite,
+    sites,
+    newTotal: formatPlanPrice(completePrice * sites, currency),
+  };
 }

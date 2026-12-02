@@ -173,6 +173,15 @@ function unwrapData<T>(payload: unknown): T {
 
 export const subscriptionsService = {
   /**
+   * "Send request to admin": asks the organisation's admins (email, and push if they
+   * use the app) to add a module to the plan. At most once a day per person and module.
+   */
+  async requestModule(module: ProductModule): Promise<{ message: string; alreadySent?: boolean }> {
+    const res = await api.post('/subscriptions/module-requests', { module });
+    return res.data;
+  },
+
+  /**
    * @param orgTrialUnused the org-level trial flag from entitlements. Only used
    *   to derive `trialAvailable` when the backend predates per-plan trials.
    */

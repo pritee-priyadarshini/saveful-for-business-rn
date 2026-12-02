@@ -3,11 +3,12 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { palette } from '@/theme/colors';
-import { hp } from '@/utils/responsive';
+import { hp, normalize } from '@/utils/responsive';
 import type { AvailablePlan } from '@/services/subscriptions.service';
 import { planPriceForCycle } from '@/utils/billingHelpers';
 import {
   MODULE_THEME,
+  UPGRADE_COPY,
   planCardCopy,
   type BillingCycle,
 } from '@/screens/subscription/singleSitePlans';
@@ -33,6 +34,10 @@ export type PlanCardAction = {
  * Make Food Count or Saveful Connect card from the plans design: title,
  * tagline, price, description, CTA, site/user rows, ticks, closing line, CTA.
  * The CTA appears top and bottom so it is in reach however far you scroll.
+ *
+ * In `upgradeLayout` (the org is on one module, cards side by side with the
+ * Complete upgrade) it follows the upgrade design: "Your current plan" pill or
+ * "Standalone Module" label above a left-aligned title, one CTA at the bottom.
  */
 export function ModulePlanCard({
   plan,
@@ -40,6 +45,7 @@ export function ModulePlanCard({
   action,
   isCurrent,
   estimate,
+  upgradeLayout,
   style,
 }: {
   plan: AvailablePlan;
@@ -48,6 +54,7 @@ export function ModulePlanCard({
   isCurrent?: boolean;
   /** Per-site total for the org, e.g. "3 sites · A$207/month". */
   estimate?: string | null;
+  upgradeLayout?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = MODULE_THEME[plan.module];
@@ -79,19 +86,34 @@ export function ModulePlanCard({
         style,
       ]}
     >
-      <View style={styles.header}>
-        <AppText color={theme.color} style={[planCardStyles.title, styles.title]}>
-          {plan.displayName}
-        </AppText>
-        {isCurrent ? <PlanPill label="Your plan" background={theme.color} /> : null}
-      </View>
+      {upgradeLayout ? (
+        <View style={styles.upgradeHeader}>
+          {isCurrent ? (
+            <PlanPill label={UPGRADE_COPY.currentPill} background={theme.color} />
+          ) : (
+            <AppText color={palette.black} style={styles.standalone}>
+              {UPGRADE_COPY.standaloneLabel}
+            </AppText>
+          )}
+          <AppText color={theme.color} style={planCardStyles.title}>
+            {plan.displayName}
+          </AppText>
+        </View>
+      ) : (
+        <View style={styles.header}>
+          <AppText color={theme.color} style={[planCardStyles.title, styles.title]}>
+            {plan.displayName}
+          </AppText>
+          {isCurrent ? <PlanPill label="Your plan" background={theme.color} /> : null}
+        </View>
+      )}
 
       <AppText color={theme.color} style={planCardStyles.tagline}>
         {copy.tagline}
       </AppText>
 
       <PlanPrice amount={price.amount} suffix={price.suffix} color={theme.color} />
-      {estimate ? (
+      {estimate && !upgradeLayout ? (
         <AppText color={palette.stone} style={planCardStyles.estimate}>
           {estimate}
         </AppText>
@@ -101,7 +123,7 @@ export function ModulePlanCard({
         {copy.description}
       </AppText>
 
-      {cta}
+      {upgradeLayout ? null : cta}
 
       <PlanAllowances allowances={copy.allowances} color={theme.color} />
 
@@ -135,6 +157,14 @@ const styles = StyleSheet.create({
   },
   title: {
     textAlign: 'center',
+  },
+  upgradeHeader: {
+    gap: hp(0.6),
+  },
+  standalone: {
+    fontFamily: 'Saveful-SemiBold',
+    fontSize: normalize(12),
+    textTransform: 'none',
   },
   ctaBlock: {
     gap: hp(0.5),

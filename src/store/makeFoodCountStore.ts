@@ -50,7 +50,7 @@ export const MFC_WRITE_BLOCK_MESSAGE: Record<MfcWriteBlock, string> = {
   unpaid: 'Your organisation’s plan doesn’t include Make Food Count, so changes to this draft won’t be saved.',
 };
 
-function currentUserId(): number | null {
+export function currentUserId(): number | null {
   const user = useAuthStore.getState().authUser as { id?: unknown; profile?: { user?: { id?: unknown } } } | null;
   const id = Number(user?.id ?? user?.profile?.user?.id);
   return Number.isFinite(id) && id > 0 ? id : null;
@@ -651,9 +651,15 @@ export function bindMfcDraftToAccount(): () => void {
   const reconcile = () => {
     if (!useMakeFoodCountStore.persist.hasHydrated()) return;
     const draft = useMakeFoodCountStore.getState();
-    if (draft.recordId == null && draft.sources.length === 0) return;
+    if (draft.recordId == null && draft.sources.length === 0 && draft.siteId == null) return;
     const userId = currentUserId();
     if (userId == null) return; // still signing in
+    // Only a site picked, no record yet: it belongs to whoever picked it. Anyone else
+    // starts on their own site (an unowned pick predates this check: start over too).
+    if (draft.recordId == null && draft.sources.length === 0) {
+      if (draft.ownerUserId !== userId) draft.clearDraft();
+      return;
+    }
     if (draft.ownerUserId == null) {
       // A draft saved before drafts had an owner: this account adopts it. If it can't be
       // changed, the first save is refused and the draft can be closed from the screen.

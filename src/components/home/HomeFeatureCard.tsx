@@ -24,6 +24,7 @@ export function HomeFeatureCard({
   icon,
   title,
   titleColor,
+  tagline,
   body,
   bodyColor,
   image,
@@ -35,6 +36,8 @@ export function HomeFeatureCard({
   icon?: React.ReactNode;
   title: string;
   titleColor: string;
+  /** Bold line under the title (the locked cards' pitch). */
+  tagline?: string;
   body: string;
   bodyColor: string;
   /** A square picture on a transparent background; its empty margins are cropped. */
@@ -59,6 +62,11 @@ export function HomeFeatureCard({
               {title}
             </AppText>
           </View>
+          {tagline ? (
+            <AppText variant="bodyBold" color={titleColor} style={styles.tagline}>
+              {tagline}
+            </AppText>
+          ) : null}
           <AppText variant="bodySmall" color={bodyColor} style={styles.body}>
             {body}
           </AppText>
@@ -99,5 +107,6 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, fontSize: normalize(21), lineHeight: normalize(26) },
   body: { lineHeight: normalize(20) },
+  tagline: { fontSize: normalize(15), lineHeight: normalize(20) },
   art: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

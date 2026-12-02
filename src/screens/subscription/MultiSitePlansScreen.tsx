@@ -14,12 +14,13 @@ import { useTransparentStatusBar } from '@/hooks/useTransparentStatusBar';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 import type { AvailablePlan } from '@/services/subscriptions.service';
 import { useSubscriptionStore } from '@/store/subscriptionStore';
-import { fromApiBillingCycle, perSiteEstimate } from '@/utils/billingHelpers';
+import { fromApiBillingCycle, perSiteEstimate, planUpgradeOffer } from '@/utils/billingHelpers';
 import { PendingPlanChangeBanner } from '@/components/PendingPlanChangeBanner';
 import { CurrentPlanCard } from '@/components/CurrentPlanCard';
 import { BillingCycleToggle } from '@/components/plans/BillingCycleToggle';
 import { ModulePlanCard } from '@/components/plans/ModulePlanCard';
 import { CompletePlanCard } from '@/components/plans/CompletePlanCard';
+import { UpgradeCardsRow, UpgradeTopRow, currentPlanCharge } from '@/components/plans/PlanUpgradeLayout';
 import { EnterprisePlanCard } from '@/components/plans/EnterprisePlanCard';
 import type { BillingCycle } from './singleSitePlans';
 import {
@@ -33,6 +34,8 @@ import { useSubscriptionGate } from './useSubscriptionGate';
 
 /** Below this the two module cards stack; above it they sit side by side. */
 const SIDE_BY_SIDE_MIN_WIDTH = 700;
+/** The upgrade layout's three plan cards need more room before they share a row. */
+const THREE_UP_MIN_WIDTH = 900;
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'MultiSitePlans'>;
 
@@ -49,6 +52,7 @@ export function MultiSitePlansScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useResponsiveLayout();
   const sideBySide = width >= SIDE_BY_SIDE_MIN_WIDTH;
+  const threeUp = width >= THREE_UP_MIN_WIDTH;
 
   const plans = useSubscriptionStore((s) => s.plans);
   const isFetchingPlans = useSubscriptionStore((s) => s.isFetchingPlans);
@@ -89,6 +93,13 @@ export function MultiSitePlansScreen() {
     onChoose,
     onContactSales,
   });
+
+  // On one module: pitch Complete Solution as the upgrade (the plans upgrade design).
+  const upgradeOffer = useMemo(
+    () => planUpgradeOffer({ plans, currentPlan, cycle, siteCount }),
+    [plans, currentPlan, cycle, siteCount],
+  );
+  const currentCharge = upgradeOffer ? currentPlanCharge(upgradeOffer, entitlements, siteCount) : null;
 
   // Design order: Make Food Count, Saveful Connect, Complete Solution, Enterprise.
   const moduleCards = useMemo(
@@ -144,7 +155,11 @@ export function MultiSitePlansScreen() {
           <BillingCycleToggle value={cycle} onChange={onCycleChange} />
         </View>
 
-        <CurrentPlanCard />
+        {upgradeOffer ? (
+          <UpgradeTopRow offer={upgradeOffer} charge={currentCharge} sideBySide={sideBySide} />
+        ) : (
+          <CurrentPlanCard />
+        )}
 
         <View style={styles.successBanner}>
           <Ionicons name="sparkles" size={normalize(18)} color={palette.kale} />
@@ -169,33 +184,46 @@ export function MultiSitePlansScreen() {
           <ActivityIndicator color={palette.kale} style={{ marginVertical: hp(4) }} />
         ) : null}
 
-        {moduleCards.length ? (
-          <View style={[styles.moduleGrid, sideBySide && styles.moduleGridRow]}>
-            {moduleCards.map((plan) => (
-              <ModulePlanCard
-                key={plan.id}
-                plan={plan}
-                cycle={cycle}
-                action={actionFor(plan)}
-                isCurrent={isCurrentPlan(plan)}
-                estimate={estimateFor(plan)}
-                style={sideBySide && moduleCards.length > 1 ? styles.moduleCardHalf : null}
-              />
-            ))}
-          </View>
-        ) : null}
-
-        {completeCards.map((plan) => (
-          <CompletePlanCard
-            key={plan.id}
-            plan={plan}
+        {upgradeOffer ? (
+          <UpgradeCardsRow
+            offer={upgradeOffer}
+            plans={plans}
             cycle={cycle}
-            action={actionFor(plan)}
-            isCurrent={isCurrentPlan(plan)}
-            estimate={estimateFor(plan)}
-            twoColumn={sideBySide}
+            sideBySide={threeUp}
+            actionFor={actionFor}
+            isCurrentPlan={isCurrentPlan}
           />
-        ))}
+        ) : (
+          <>
+          {moduleCards.length ? (
+            <View style={[styles.moduleGrid, sideBySide && styles.moduleGridRow]}>
+              {moduleCards.map((plan) => (
+                <ModulePlanCard
+                  key={plan.id}
+                  plan={plan}
+                  cycle={cycle}
+                  action={actionFor(plan)}
+                  isCurrent={isCurrentPlan(plan)}
+                  estimate={estimateFor(plan)}
+                  style={sideBySide && moduleCards.length > 1 ? styles.moduleCardHalf : null}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {completeCards.map((plan) => (
+            <CompletePlanCard
+              key={plan.id}
+              plan={plan}
+              cycle={cycle}
+              action={actionFor(plan)}
+              isCurrent={isCurrentPlan(plan)}
+              estimate={estimateFor(plan)}
+              twoColumn={sideBySide}
+            />
+          ))}
+          </>
+        )}
 
         {enterpriseCards.map((plan) => (
           <EnterprisePlanCard

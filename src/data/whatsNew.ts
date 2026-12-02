@@ -65,7 +65,7 @@ const ALL_FEATURES: WhatsNewFeature[] = [
     id: 'consolidated',
     name: 'Consolidated Collections',
     teaser: ['Simplify collections.', 'Save time.'],
-    headline: 'MORE SITES. LESS ADMIN. GREATER IMPACT.',
+    headline: 'Multiple sites. One collection point. One listing.',
     benefits: [
       {
         icon: 'git-merge-outline',

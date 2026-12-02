@@ -14,6 +14,9 @@ export type AppAlertPayload = {
   onCancel?: () => void;
   /** Called when the primary OK button is pressed (success / error / info). */
   onDismiss?: () => void;
+  /** An extra action under OK on success / error / info alerts, e.g. "List Surplus". */
+  secondaryLabel?: string;
+  onSecondary?: () => void;
 };
 
 type AppAlertState = {
@@ -28,6 +31,8 @@ type AppAlertState = {
   onConfirm?: () => void | Promise<void>;
   onCancel?: () => void;
   onDismiss?: () => void;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
   show: (payload: AppAlertPayload) => void;
   close: (options?: { runPrimaryDismiss?: boolean }) => void;
   setLoading: (loading: boolean) => void;
@@ -46,6 +51,8 @@ const IDLE: Omit<
   onConfirm: undefined,
   onCancel: undefined,
   onDismiss: undefined,
+  secondaryLabel: undefined,
+  onSecondary: undefined,
 };
 
 export const useAppAlertStore = create<AppAlertState>((set, get) => ({
@@ -68,6 +75,8 @@ export const useAppAlertStore = create<AppAlertState>((set, get) => ({
       onConfirm: payload.onConfirm,
       onCancel: payload.onCancel,
       onDismiss: payload.onDismiss,
+      secondaryLabel: payload.secondaryLabel,
+      onSecondary: payload.onSecondary,
     });
   },
 

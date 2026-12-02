@@ -1074,10 +1074,15 @@ export function ProfileScreen() {
   );
 }
 
-const APP_VERSION = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '';
-const APP_BUILD = Application.nativeBuildVersion;
+/**
+ * The app's version from app.config.js (`version`), which ships with the code and
+ * updates: always the real release, even in a build made from an older native
+ * project. The binary's own version is only a fallback. The build number is not
+ * shown.
+ */
+const APP_VERSION = Constants.expoConfig?.version ?? Application.nativeApplicationVersion ?? '';
 const APP_VERSION_LABEL = APP_VERSION
-  ? `Version ${APP_VERSION}${APP_BUILD ? ` (${APP_BUILD})` : ''}`
+  ? `Version ${APP_VERSION}`
   : '';
 
 const styles = StyleSheet.create({

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '@/components/AppText';
@@ -34,7 +34,19 @@ function statusPill(status: string | null, trialEndsAt: string | null) {
  * The plan the organisation is already on. Without this the plans screen reads
  * as a fresh purchase flow to someone who has already bought.
  */
-export function CurrentPlanCard({ showActions = true }: { showActions?: boolean }) {
+export function CurrentPlanCard({
+  showActions = true,
+  compact,
+  style,
+}: {
+  showActions?: boolean;
+  /**
+   * The upgrade design's small summary: name, sites and billing, and what the org
+   * pays each cycle. Status, renewal and cancel stay underneath, smaller.
+   */
+  compact?: { amount: string; period: 'month' | 'year' } | null;
+  style?: StyleProp<ViewStyle>;
+}) {
   const entitlements = useSubscriptionStore((s) => s.entitlements);
   const canManageBilling = selectCanManageBilling();
   const { cancelPlan, resumePlan, canCancel, canResume, busy } = usePlanCancellation();
@@ -55,6 +67,8 @@ export function CurrentPlanCard({ showActions = true }: { showActions?: boolean 
   }
 
   const periodEnd = formatBillingDate(entitlements.currentPeriodEnd);
+  const planModule = entitlements.planModule ?? (entitlements.modules.length === 1 ? entitlements.modules[0] : 'COMPLETE');
+  const accent = MODULE_THEME[planModule].color;
   const renewLine = entitlements.cancelAtPeriodEnd
     ? periodEnd
       ? `Access ends ${periodEnd}`
@@ -63,8 +77,69 @@ export function CurrentPlanCard({ showActions = true }: { showActions?: boolean 
       ? `Renews ${periodEnd}`
       : null;
 
+  const action =
+    showActions && canManageBilling && entitlements.hasBillingAccount && (canCancel || canResume) ? (
+      <Pressable
+        style={styles.actionBtn}
+        onPress={canResume ? resumePlan : cancelPlan}
+        disabled={busy}
+        accessibilityRole="button"
+      >
+        <AppText style={[styles.actionText, canResume ? styles.resumeText : styles.cancelText]}>
+          {canResume ? 'Resume plan' : 'Cancel plan'}
+        </AppText>
+      </Pressable>
+    ) : null;
+
+  if (compact) {
+    const sites = entitlements.quantity != null && entitlements.quantity > 0 ? entitlements.quantity : null;
+    const summary = [
+      sites ? `${sites} ${sites === 1 ? 'site' : 'sites'}` : null,
+      // "Monthly billing" / "Yearly billing", as in the design.
+      entitlements.billingCycle
+        ? `${billingCycleLabel(entitlements.billingCycle).replace(/^./, (c) => c.toUpperCase())} billing`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' - ');
+    return (
+      <View style={[styles.compactWrap, { borderColor: MODULE_THEME[planModule].border, backgroundColor: MODULE_THEME[planModule].tint }, style]}>
+        <View style={styles.compactRow}>
+          <View style={styles.headCopy}>
+            <AppText color={palette.stone} style={styles.compactEyebrow}>
+              Your current plan
+            </AppText>
+            <AppText color={accent} style={styles.compactName}>
+              {name}
+            </AppText>
+            {summary ? (
+              <AppText color={palette.midgray} style={styles.compactMeta}>
+                {summary}
+              </AppText>
+            ) : null}
+          </View>
+          <View style={[styles.compactDivider, { backgroundColor: MODULE_THEME[planModule].border }]} />
+          <View>
+            <AppText color={accent} style={styles.compactAmount}>
+              {compact.amount}
+            </AppText>
+            <AppText color={palette.midgray} style={styles.compactMeta}>
+              {`per ${compact.period}`}
+            </AppText>
+          </View>
+        </View>
+        {pill.detail || renewLine ? (
+          <AppText color={pill.detail ? pill.text : palette.midgray} style={[styles.hint, styles.noCaps]}>
+            {pill.detail ?? renewLine}
+          </AppText>
+        ) : null}
+        {action}
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, style]}>
       <View style={styles.headRow}>
         <View style={styles.iconWrap}>
           <Ionicons name="checkmark-circle" size={normalize(20)} color={ACCENT} />
@@ -129,25 +204,52 @@ export function CurrentPlanCard({ showActions = true }: { showActions?: boolean 
         </AppText>
       ) : null}
 
-      {showActions && canManageBilling && entitlements.hasBillingAccount && (canCancel || canResume) ? (
-        <Pressable
-          style={styles.actionBtn}
-          onPress={canResume ? resumePlan : cancelPlan}
-          disabled={busy}
-          accessibilityRole="button"
-        >
-          <AppText
-            style={[styles.actionText, canResume ? styles.resumeText : styles.cancelText]}
-          >
-            {canResume ? 'Resume plan' : 'Cancel plan'}
-          </AppText>
-        </Pressable>
-      ) : null}
+      {action}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  compactWrap: {
+    borderWidth: 1,
+    borderRadius: normalize(14),
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(1.3),
+    gap: hp(0.5),
+  },
+  compactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(4),
+  },
+  compactEyebrow: {
+    fontFamily: 'Saveful-SemiBold',
+    fontSize: normalize(12),
+    textTransform: 'none',
+  },
+  compactName: {
+    fontFamily: 'Saveful-Bold',
+    fontSize: normalize(17),
+    textTransform: 'none',
+  },
+  compactDivider: {
+    width: 1.5,
+    alignSelf: 'stretch',
+    borderRadius: 1,
+  },
+  compactMeta: {
+    fontFamily: 'Saveful-Regular',
+    fontSize: normalize(12.5),
+    textTransform: 'none',
+  },
+  noCaps: {
+    textTransform: 'none',
+  },
+  compactAmount: {
+    fontFamily: 'Saveful-Bold',
+    fontSize: normalize(22),
+    textTransform: 'none',
+  },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',

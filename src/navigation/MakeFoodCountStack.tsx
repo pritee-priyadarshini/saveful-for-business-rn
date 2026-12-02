@@ -15,10 +15,11 @@ import { RecordScreen } from '@/screens/makeFoodCount/RecordScreen';
 import { SourceDrilldownScreen } from '@/screens/makeFoodCount/SourceDrilldownScreen';
 import { SourcesScreen } from '@/screens/makeFoodCount/SourcesScreen';
 import { SummaryScreen } from '@/screens/makeFoodCount/SummaryScreen';
-import { useMakeFoodCountStore } from '@/store/makeFoodCountStore';
+import { currentUserId, useMakeFoodCountStore } from '@/store/makeFoodCountStore';
 import { useSitesStore } from '@/store/sitesStore';
 import { MFC } from '@/constants/makeFoodCount';
-import { getSiteDisplayName } from '@/utils/impactSites';
+import { getSiteDisplayName, isSiteScopedImpactUser, profileSiteIds } from '@/utils/impactSites';
+import { useAuthStore } from '@/store/authStore';
 import type { FoodSource } from '@/types/makeFoodCount';
 
 /** App.tsx locks portrait globally; unlock while MFC is open so iPad landscape works (SPEC §5). */
@@ -58,15 +59,18 @@ export type MakeFoodCountStackParamList = {
 };
 
 /** Real sites the user can record for (the virtual head-office placeholder has an id <= 0). */
-function useMfcSiteOptions(): MfcSiteOption[] {
+export function useMfcSiteOptions(): MfcSiteOption[] {
   const sites = useSitesStore((state) => state.sites);
-  return useMemo(
-    () =>
-      (sites ?? [])
-        .map((site: any) => ({ id: Number(site?.id), name: getSiteDisplayName(site) }))
-        .filter((site) => Number.isFinite(site.id) && site.id > 0),
-    [sites],
-  );
+  const authUser = useAuthStore((state) => state.authUser);
+  return useMemo(() => {
+    const all = (sites ?? [])
+      .map((site: any) => ({ id: Number(site?.id), name: getSiteDisplayName(site) }))
+      .filter((site) => Number.isFinite(site.id) && site.id > 0);
+    // Site managers and staff record for their own site only, never the organisation's others.
+    if (!isSiteScopedImpactUser(authUser)) return all;
+    const own = new Set(profileSiteIds(authUser));
+    return all.filter((site) => own.has(site.id));
+  }, [sites, authUser]);
 }
 
 /** Header title per screen; the site switcher only belongs to the recording flow. */
@@ -108,7 +112,8 @@ export function MfcStackHeader({ routeName }: { routeName: string }) {
         sites={options}
         selectedId={current?.id ?? null}
         onSelect={(id) => {
-          useMakeFoodCountStore.setState({ siteId: id });
+          // The choice belongs to this account: another account signing in on this phone won't inherit it.
+          useMakeFoodCountStore.setState({ siteId: id, ownerUserId: currentUserId() });
           setPickerOpen(false);
         }}
         onClose={() => setPickerOpen(false)}

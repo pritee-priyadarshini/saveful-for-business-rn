@@ -7,6 +7,31 @@ export const SINGLE_SITE_SCREEN_TITLE = 'Your Plan - Single Site';
 export const ANNUAL_PILL = '2 MONTHS FREE';
 export const COMPLETE_LIST_HEADING = 'Everything in both modules, plus:';
 
+/**
+ * Copy for an org already on one module, from the plans upgrade design. Prices
+ * are filled in from the catalogue (see planUpgradeOffer).
+ */
+export const UPGRADE_COPY = {
+  currentPill: 'Your current plan',
+  currentButton: 'Current plan',
+  standaloneLabel: 'Standalone Module',
+  completeBadge: 'Recommended upgrade',
+  /** "Saveful Connect + Make Food Count" — the plan they hold first. */
+  completeSubtitle: (held: string, missing: string) => `${held} + ${missing}`,
+  bannerTitle: (missing: string, extra: string, unit: string) =>
+    `Add ${missing} for just ${extra} more ${unit.replace('/', ' / ')}.`,
+  bannerBody: {
+    MFC: 'Understand your food loss, identify opportunities to reduce costs and bring food loss tracking and surplus food redistribution together.',
+    CONNECT:
+      'Redirect your surplus food to local charities and see the difference it makes, with food tracking and redistribution in one system.',
+  },
+  onlyMore: (extra: string) => `Only ${extra} more`,
+  saving: (saving: string, unit: string) =>
+    `Save ${saving} ${unit.replace('/', ' / ')} compared to separate modules`,
+  newTotal: (period: 'month' | 'year', sites: number, perSite: boolean) =>
+    `Your new ${period === 'year' ? 'annual' : 'monthly'} plan${perSite ? ` - ${sites} ${sites === 1 ? 'site' : 'sites'}` : ''}`,
+} as const;
+
 /** Card colours from the plans design: purple MFC, green Connect, orange Complete. */
 export type ModuleTheme = {
   /** Titles, prices, ticks, buttons. */

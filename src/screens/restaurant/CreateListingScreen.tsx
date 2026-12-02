@@ -27,7 +27,7 @@ import { DECLARATION_FALLBACK, handoverInstruction } from '@/utils/consolidated'
 import { useListingsStore } from '../../store/listingsStore';
 import { estimateMealsSaved, estimateCo2AvoidedKg, formatCo2AvoidedKg, resolveFoodIconSource, type FoodIconKey } from '../../utils/foodListing';
 import { getSitePickupCoords, getSitePostcode } from '../../utils/listingLocation';
-import { resolveListingSiteId } from '../../utils/listingSite';
+import { resolveListingSiteIdFor } from '../../utils/listingSite';
 import { isBusinessMultiHeadOffice } from '../../utils/defaultHqSite';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { usePreviousListingRelist } from '../../hooks/usePreviousListingRelist';
@@ -541,7 +541,7 @@ export function CreateListingScreen({ navigation, route }: any) {
       return;
     }
 
-    const resolvedSiteId = await resolveListingSiteId(authUser);
+    const resolvedSiteId = await resolveListingSiteIdFor(authUser, mfc?.recordId);
     if (!resolvedSiteId) {
       if (isBusinessMultiHeadOffice(authUser) || selectedRole === 'restaurant_multi') {
         showSubscriptionRequiredPrompt({

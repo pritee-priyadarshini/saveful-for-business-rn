@@ -13,7 +13,7 @@ import {
   planCtaLabel,
   resolveCurrentPlanRef,
 } from '@/utils/billingHelpers';
-import type { BillingCycle } from './singleSitePlans';
+import { UPGRADE_COPY, type BillingCycle } from './singleSitePlans';
 
 /**
  * Works out each plan card's button for the cycle being viewed: start a trial
@@ -52,7 +52,7 @@ export function usePlanCardActions(params: {
         : 'NEW';
 
       if (relation === 'CURRENT') {
-        return { label: 'Your current plan', onPress: () => undefined, disabled: true };
+        return { label: UPGRADE_COPY.currentButton, onPress: () => undefined, disabled: true };
       }
 
       const label =

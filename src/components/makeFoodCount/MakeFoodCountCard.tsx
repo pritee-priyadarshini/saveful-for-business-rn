@@ -55,7 +55,12 @@ export function MakeFoodCountCard({ style }: { style?: StyleProp<ViewStyle> }) {
       }
       title="Make Food Count"
       titleColor={MFC.ink}
-      body="Record food waste, understand where it comes from and choose the best next step."
+      tagline={locked ? 'Turn food insights into savings.' : undefined}
+      body={
+        locked
+          ? 'Understand where food loss occurs, identify opportunities to reduce costs and track your improvements.'
+          : 'Record food waste, understand where it comes from and choose the best next step.'
+      }
       bodyColor={MFC.ink}
       image={ART}
     >
@@ -63,12 +68,11 @@ export function MakeFoodCountCard({ style }: { style?: StyleProp<ViewStyle> }) {
         <Pressable
           onPress={() => requireModule(open)}
           accessibilityRole="button"
-          accessibilityLabel="Make Food Count is not in your plan. Add it to your plan"
+          accessibilityLabel="Make Food Count is not on your plan. Discover Make Food Count"
           style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
         >
-          <Ionicons name="add-circle-outline" size={normalize(18)} color={MFC.white} />
           <AppText variant="bodyBold" color={MFC.white} numberOfLines={1} style={styles.ctaText}>
-            Add to your plan
+            Discover Make Food Count
           </AppText>
           <Ionicons name="arrow-forward" size={normalize(18)} color={MFC.white} />
         </Pressable>

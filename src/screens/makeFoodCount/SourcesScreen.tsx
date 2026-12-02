@@ -13,7 +13,8 @@ import { MFC, MFC_SOURCE_TINT, MFC_STEP_INDEX, SOURCE_META } from '@/constants/m
 import { useSubmitLock } from '@/hooks/useSubmitLock';
 import type { MakeFoodCountStackParamList } from '@/navigation/MakeFoodCountStack';
 import { useAuthStore } from '@/store/authStore';
-import { useMakeFoodCountStore } from '@/store/makeFoodCountStore';
+import { currentUserId, useMakeFoodCountStore } from '@/store/makeFoodCountStore';
+import { isSiteScopedImpactUser, profileSiteIds } from '@/utils/impactSites';
 import { useSitesStore } from '@/store/sitesStore';
 import { palette } from '@/theme/colors';
 import { FOOD_SOURCES, type FoodSource } from '@/types/makeFoodCount';
@@ -29,15 +30,35 @@ function positiveId(value: unknown): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-async function resolveSiteId(authUser: unknown): Promise<number | null> {
-  const draftSite = useMakeFoodCountStore.getState().siteId;
-  if (draftSite != null) return draftSite;
+/**
+ * The site a new record is for, chosen exactly as the listing screen chooses its
+ * site: a record and the listing made from it must share one site, or the server
+ * refuses the listing. Site staff are only ever on their own site.
+ */
+async function defaultSiteId(authUser: unknown): Promise<number | null> {
+  if (isSiteScopedImpactUser(authUser)) {
+    const own = profileSiteIds(authUser);
+    if (own.length) return own[0];
+  }
   const sites = useSitesStore.getState().sites ?? [];
   if (sites.length === 1) {
     const only = positiveId(sites[0]?.id);
     if (only) return only;
   }
   return resolveListingSiteId(authUser);
+}
+
+/** A site this person may record for: their own for site staff, any of the organisation's otherwise. */
+function isAllowedSite(authUser: unknown, siteId: number): boolean {
+  if (!isSiteScopedImpactUser(authUser)) return true;
+  return profileSiteIds(authUser).includes(siteId);
+}
+
+/** The open draft's site (or the one picked in the header) when allowed, else the default. */
+async function resolveSiteId(authUser: unknown): Promise<number | null> {
+  const draftSite = useMakeFoodCountStore.getState().siteId;
+  if (draftSite != null && isAllowedSite(authUser, draftSite)) return draftSite;
+  return defaultSiteId(authUser);
 }
 
 /** MFC-002 — same choice-card template as Today's Surplus. */
@@ -57,6 +78,25 @@ export function SourcesScreen() {
   useEffect(() => {
     void useMakeFoodCountStore.getState().loadTaxonomy();
   }, []);
+
+  // A new recording starts here: drop a finished record, and put the header on the
+  // site this record will be for (never a site left over from another record or account).
+  useEffect(() => {
+    let live = true;
+    const store = useMakeFoodCountStore.getState();
+    if (store.status === 'SAVED') store.clearDraft();
+    const { siteId, recordId } = useMakeFoodCountStore.getState();
+    if (recordId != null && siteId != null && isAllowedSite(authUser, siteId)) return; // an open draft keeps its site
+    void resolveSiteId(authUser).then((id) => {
+      if (!live || id == null || useMakeFoodCountStore.getState().recordId != null) return;
+      if (useMakeFoodCountStore.getState().siteId !== id) {
+        useMakeFoodCountStore.setState({ siteId: id, ownerUserId: currentUserId() });
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [authUser]);
 
   const toggle = useCallback((source: FoodSource) => {
     setError(null);
