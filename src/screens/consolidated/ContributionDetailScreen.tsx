@@ -150,7 +150,7 @@ export function ContributionDetailScreen() {
               />
             )}
             {received && detail.receipt?.note ? (
-              <AppText variant="meta" color={palette.stone}>Receiver's note: {detail.receipt.note}</AppText>
+              <AppText variant="meta" color={palette.stone}>Collection point note: {detail.receipt.note}</AppText>
             ) : null}
           </Surface>
         </GuideTarget>

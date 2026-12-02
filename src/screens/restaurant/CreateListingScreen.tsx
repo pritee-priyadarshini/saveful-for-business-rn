@@ -26,7 +26,7 @@ import { DeclarationCheckbox } from '@/components/consolidated/DeclarationCheckb
 import { DECLARATION_FALLBACK, handoverInstruction } from '@/utils/consolidated';
 import { useListingsStore } from '../../store/listingsStore';
 import { estimateMealsSaved, estimateCo2AvoidedKg, formatCo2AvoidedKg, resolveFoodIconSource, type FoodIconKey } from '../../utils/foodListing';
-import { getSitePickupCoords, getSitePostcode } from '../../utils/listingLocation';
+import { getSitePickupCoords, getSitePostcode, siteLocationById } from '../../utils/listingLocation';
 import { resolveListingSiteIdFor } from '../../utils/listingSite';
 import { isBusinessMultiHeadOffice } from '../../utils/defaultHqSite';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -204,6 +204,15 @@ export function CreateListingScreen({ navigation, route }: any) {
   const [images, setImages] = useState<string[]>([]);
 
   const [location, setLocation] = useState(currentProfile?.address || '');
+  // A listing made from a Make Food Count record starts on the record's site address.
+  useEffect(() => {
+    if (!mfc) return;
+    const draft = useMakeFoodCountStore.getState();
+    if (draft.recordId !== mfc.recordId) return;
+    const address = siteLocationById(draft.siteId)?.address;
+    if (address) setLocation(address);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mfc?.recordId]);
   const [addressEditing, setAddressEditing] = useState(false);
   const [bestBeforeDate, setBestBeforeDate] = useState<Date | null>(null);
   const [bestBeforeTimeSet, setBestBeforeTimeSet] = useState(false);
@@ -644,7 +653,9 @@ export function CreateListingScreen({ navigation, route }: any) {
       return;
     }
 
-    const coords = getSitePickupCoords(authUser);
+    // From a Make Food Count record: pick up at the record's site, not the person's own.
+    const recordSite = mfc ? siteLocationById(resolvedSiteId) : null;
+    const coords = recordSite?.coords ?? getSitePickupCoords(authUser);
     if (!coords) {
       setStepErrors({
         location: 'Your site location is not set. Set your business address on the map from Home.',
@@ -669,7 +680,7 @@ export function CreateListingScreen({ navigation, route }: any) {
             unit: 'kg',
           })),
           pickupAddress: location || currentProfile?.address || 'Address not provided',
-          pickupPostcode: getSitePostcode(authUser),
+          pickupPostcode: recordSite?.postcode ?? getSitePostcode(authUser),
           pickupLat: coords.lat,
           pickupLng: coords.lng,
           bestBefore: bestBefore.toISOString(),

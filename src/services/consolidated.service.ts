@@ -156,7 +156,12 @@ function normalizeGroup(value: unknown): ConsolidatedGroup {
     id: num(record.id),
     name: str(record.name, 'Collection group'),
     description: record.description == null ? null : str(record.description),
-    hostSite: { id: num(host.id ?? record.hostSiteId), name: str(host.name || host.siteName || host.organisationName, 'Host site') },
+    hostSite: {
+      id: num(host.id ?? record.hostSiteId),
+      name: str(host.name || host.siteName || host.organisationName, 'Host site'),
+      contactName: host.contactName == null ? null : str(host.contactName),
+      contactMobile: host.contactMobile == null ? null : str(host.contactMobile),
+    },
     timezone: str(record.timezone, 'Australia/Melbourne'),
     points: asArray(record.points ?? record.collectionPoints).map(point),
     sites,
@@ -204,6 +209,7 @@ function normalizeOpen(value: unknown): OpenCollection {
     suitabilityNotes: str(record.suitabilityNotes),
     instructions: record.instructions == null ? null : str(record.instructions),
     lateAllowed: Boolean(record.lateAllowed ?? record.isLate),
+    respondedNothing: Boolean(record.respondedNothing),
     timezone: str(record.timezone, 'Australia/Melbourne'),
   };
 }
@@ -313,6 +319,8 @@ function normalizeDashboard(value: unknown): CollectionDashboard {
           notReceived: num(counts.notReceived),
           noContribution: num(counts.noContribution),
           late: num(counts.late),
+          responded: counts.responded == null ? null : num(counts.responded),
+          nothingToGive: counts.nothingToGive == null ? null : num(counts.nothingToGive),
         }
       : null,
     contributions: asArray(record.contributions).map(normalizeContribution),
@@ -391,6 +399,15 @@ function normalizeListItem(value: unknown): CollectionListItem {
     totals: totals
       ? { submittedKg: numOrNull(totals.submittedKg), verifiedKg: numOrNull(totals.verifiedKg) }
       : undefined,
+    claim: (() => {
+      const claim = asRecord(record.claim);
+      if (!claim) return null;
+      return {
+        charityName: claim.charityName == null ? null : str(claim.charityName),
+        claimedAt: claim.claimedAt == null ? null : str(claim.claimedAt),
+        collectedAt: claim.collectedAt == null ? null : str(claim.collectedAt),
+      };
+    })(),
   };
 }
 
@@ -550,6 +567,7 @@ export const consolidatedService = {
         canManage: Boolean(record.canManage),
         managedGroupIds: Array.isArray(record.managedGroupIds) ? record.managedGroupIds.map((id) => num(id)) : [],
         receiverGroupIds: Array.isArray(record.receiverGroupIds) ? record.receiverGroupIds.map((id) => num(id)) : [],
+        hostedGroupIds: Array.isArray(record.hostedGroupIds) ? record.hostedGroupIds.map((id) => num(id)) : null,
         siteIdsWithOpenCollections: Array.isArray(record.siteIdsWithOpenCollections)
           ? record.siteIdsWithOpenCollections.map((id) => num(id))
           : [],
@@ -707,7 +725,16 @@ export const consolidatedService = {
     const body = await get('/consolidated/groups/eligible-sites');
     return asArray(body).map((row) => {
       const record = asRecord(row) ?? {};
-      return { id: num(record.id), name: str(record.name || record.siteName || record.organisationName, 'Site') };
+      const lat = Number(record.latitude);
+      const lng = Number(record.longitude);
+      return {
+        id: num(record.id),
+        name: str(record.name || record.siteName || record.organisationName, 'Site'),
+        address: record.address == null ? null : str(record.address),
+        postcode: record.postcode == null ? null : str(record.postcode),
+        latitude: record.latitude != null && Number.isFinite(lat) ? lat : null,
+        longitude: record.longitude != null && Number.isFinite(lng) ? lng : null,
+      };
     });
   },
 
@@ -867,6 +894,12 @@ export const consolidatedService = {
         detail: record.detail == null ? (record.summary == null ? null : str(record.summary)) : str(record.detail),
       };
     });
+  },
+
+  /** "Nothing to give this time": the site has responded, so it isn't chased. */
+  async declareNoContribution(collectionId: number, siteId: number) {
+    const response = await api.post(`/consolidated/collections/${collectionId}/no-contribution`, { siteId });
+    return unwrapData(response.data);
   },
 
   async getOpenCollectionsForSite(siteId: number): Promise<OpenCollection[]> {

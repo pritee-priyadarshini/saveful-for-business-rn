@@ -28,6 +28,7 @@ import { useBottomTabPadding } from '@/hooks/useBottomTabPadding';
 import { useAppContext } from '../../store/AppContext';
 import { useReceiverFeed } from '@/hooks/useReceiverFeed';
 import { claimsService } from '@/services/claims.service';
+import { isItemCheckRequiredError } from '@/services/claims.service';
 import { showConfirmAlert } from '@/store/appAlertStore';
 import { getUserFriendlyErrorMessage, showErrorAlert } from '@/utils/apiError';
 import { PendingChangeBanner } from '@/components/consolidated/PendingChangeBanner';
@@ -216,6 +217,11 @@ export function CharityUpdatesScreen() {
           openSurveyForItem(item, 'yes', true);
           void reload();
         } catch (error) {
+          // A consolidated pickup is confirmed item by item: open that check instead.
+          if (isItemCheckRequiredError(error)) {
+            navigation.navigate('PickupCheck', { claimId: item.claimId! });
+            return;
+          }
           showErrorAlert(
             error,
             'Could not mark collected',

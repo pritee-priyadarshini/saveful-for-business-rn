@@ -114,3 +114,14 @@ export const claimsService = {
   rateDriver,
   cancelClaim,
 };
+
+/**
+ * The server refused a single "collected" tap because this pickup is confirmed item
+ * by item (a consolidated collection). The caller should open the item check instead.
+ */
+export function isItemCheckRequiredError(error: unknown): boolean {
+  const data = (error as { response?: { data?: { error?: unknown; message?: unknown } } })?.response?.data;
+  const code = typeof data?.error === 'string' ? data.error : '';
+  const message = typeof data?.message === 'string' ? data.message : '';
+  return code === 'ITEM_CHECK_REQUIRED' || /use item check|item by item/i.test(message);
+}

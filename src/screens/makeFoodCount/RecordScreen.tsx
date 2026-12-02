@@ -407,14 +407,6 @@ export function RecordScreen() {
   return (
     <Screen transparentTop backgroundColor={MFC.page} keyboardAware scrollKey={current} footer={footer}>
       <View style={pageStyle}>
-        <AppText
-          variant="meta"
-          color={MFC.muted}
-          accessibilityLabel={`Make Food Count, add food items and quantities, source ${index + 1} of ${sources.length}`}
-        >
-          {`Make Food Count / Add food items & quantities / ${index + 1} of ${sources.length}`}
-        </AppText>
-
         {/* One page per source; the chips scroll sideways and jump between them. */}
         <ScrollView
           ref={chipsRef}

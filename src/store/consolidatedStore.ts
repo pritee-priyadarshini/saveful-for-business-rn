@@ -9,6 +9,7 @@ import type {
   ConsolidatedMe,
   Declarations,
   OpenCollection,
+  SiteInvitation,
 } from '@/types/consolidated';
 
 type TabKey = 'upcoming' | 'active' | 'past';
@@ -22,7 +23,12 @@ type ConsolidatedState = {
   collectionsByTab: Partial<Record<string, CollectionListItem[]>>;
   openBySite: Record<number, OpenCollection[]>;
   dashboard: Record<number, CollectionDashboard>;
+  /** Pending invitations for sites this user runs; null until first loaded. */
+  invitations: SiteInvitation[] | null;
   fetchMe: (force?: boolean) => Promise<ConsolidatedMe | null>;
+  fetchInvitations: () => Promise<SiteInvitation[]>;
+  /** Re-reads access and invitations: Home focus, app back in front, pull to refresh, a push. */
+  refreshHome: () => Promise<void>;
   fetchDeclarations: (force?: boolean) => Promise<Declarations>;
   fetchGroups: (force?: boolean) => Promise<ConsolidatedGroup[]>;
   fetchCollections: (tab: TabKey, groupId?: number, force?: boolean) => Promise<CollectionListItem[]>;
@@ -40,6 +46,7 @@ const empty = {
   collectionsByTab: {} as Partial<Record<string, CollectionListItem[]>>,
   openBySite: {} as Record<number, OpenCollection[]>,
   dashboard: {} as Record<number, CollectionDashboard>,
+  invitations: null as SiteInvitation[] | null,
 };
 
 let mePromise: Promise<ConsolidatedMe | null> | null = null;
@@ -69,6 +76,23 @@ export const useConsolidatedStore = create<ConsolidatedState>((set, get) => ({
         mePromise = null;
       });
     return mePromise;
+  },
+
+  async fetchInvitations() {
+    try {
+      const invitations = await consolidatedService.listInvitations();
+      set({ invitations });
+      return invitations;
+    } catch {
+      // A failed first load counts as none, so cards waiting on invitations don't wait forever.
+      if (get().invitations == null) set({ invitations: [] });
+      return get().invitations ?? [];
+    }
+  },
+
+  async refreshHome() {
+    if (get().featureOff) return;
+    await Promise.all([get().fetchMe(true).catch(() => null), get().fetchInvitations()]);
   },
 
   async fetchDeclarations(force) {
@@ -131,6 +155,8 @@ export function bindConsolidatedPushRefresh(): () => void {
     if (!type.startsWith('consolidated_') && type !== 'pickup_change') return;
     const collectionId = Number(payload.data?.collectionId);
     const state = useConsolidatedStore.getState();
+    // Invitations and group membership change with these too (e.g. a new invite).
+    void state.refreshHome();
     if (Number.isFinite(collectionId) && collectionId > 0) {
       void state.fetchDashboard(collectionId, true).catch(() => undefined);
     }

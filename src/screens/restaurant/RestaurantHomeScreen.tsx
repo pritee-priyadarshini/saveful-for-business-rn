@@ -31,6 +31,7 @@ import { useMakeFoodCountStore } from '@/store/makeFoodCountStore';
 import { MFC_ENABLED } from '@/config/features';
 import { useModuleGate } from '@/hooks/useModuleGate';
 import { ConsolidatedHomeCard } from '@/components/consolidated/ConsolidatedHomeCard';
+import { useConsolidatedStore } from '@/store/consolidatedStore';
 import { ConsolidatedInvitationsCard } from '@/components/consolidated/ConsolidatedInvitationsCard';
 import { isVirtualHqSiteId } from '@/utils/defaultHqSite';
 import { resolveListingSiteId } from '@/utils/listingSite';
@@ -330,6 +331,7 @@ export function RestaurantHomeScreen({ navigation }: any) {
         fetchBusinessImpact(true),
         loadConnections(),
         mfcActive ? useMakeFoodCountStore.getState().loadHomeImpact() : undefined,
+        useConsolidatedStore.getState().refreshHome(),
       ]);
     } catch (e) {
       showErrorAlert(e, 'Could not load dashboard', 'Could not load dashboard data');

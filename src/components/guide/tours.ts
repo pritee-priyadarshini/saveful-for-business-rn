@@ -61,7 +61,7 @@ export const groupDetailTour: GuideTour = {
     {
       target: 'groupDetail.people',
       title: 'Who runs it',
-      body: 'Managers schedule and publish. Receivers confirm what arrives at the collection point.',
+      body: 'Managers schedule and publish. Collection point staff confirm what arrives at the collection point.',
     },
     {
       target: 'groupDetail.edit',
@@ -104,7 +104,7 @@ export const groupFormTour: GuideTour = {
     {
       target: 'groupForm.people',
       title: 'Who runs it on the day',
-      body: 'Managers schedule collections and publish food listings. Receivers confirm what’s been collected at the shared collection point.',
+      body: 'Managers schedule collections and publish food listings. Collection point staff confirm what’s been collected at the shared collection point.',
     },
     {
       target: 'groupForm.save',
@@ -165,7 +165,7 @@ export const scheduleTour: GuideTour = {
     {
       target: 'schedule.recurrence',
       title: 'Once, or on repeat',
-      body: 'Each date becomes its own collection with its own deadlines and records. You also choose how early sites can start listing.',
+      body: 'Each date becomes its own collection with its own deadlines and records.',
     },
     {
       target: 'schedule.times',
@@ -253,7 +253,7 @@ export function dashboardTour({
       {
         target: 'dashboard.overview',
         title: 'Progress at a glance',
-        body: `How many sites have listed food, how many kilos are listed and checked, and how much has been ${internal ? 'collected from sites' : 'dropped off'} and received.`,
+        body: `How many sites have responded (listed food or said they have nothing), how many kilos are listed and checked, and how much has been ${internal ? 'collected from sites' : 'dropped off'} and received.`,
       },
       {
         target: 'dashboard.next',
@@ -404,7 +404,7 @@ export function contributionTour(method: HandoverMethod): GuideTour {
         title: internal ? 'Let them know it’s collected' : 'Let them know it’s dropped off',
         body: internal
           ? 'Tap this once your food has been collected, so the collection point knows it’s on the way.'
-          : 'Tap this when you hand your food over, so the receiver knows to look for it.',
+          : 'Tap this when you hand your food over, so collection point staff know to look for it.',
       },
       {
         target: 'contribution.food',

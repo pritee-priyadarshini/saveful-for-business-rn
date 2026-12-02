@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '@/components/AppText';
 import { CollectionStatusBadge } from '@/components/consolidated/CollectionStatusBadge';
 import { IconBubble, ProgressBar, cc } from '@/components/consolidated/ui';
-import { useConsolidatedAccess } from '@/hooks/useConsolidatedAccess';
+import { useRunsConsolidatedCollections } from '@/hooks/useRunsConsolidatedCollections';
 import { consolidatedService } from '@/services/consolidated.service';
 import { palette } from '@/theme/colors';
 import type { CollectionListItem } from '@/types/consolidated';
@@ -16,7 +16,8 @@ import { hp, normalize, wp } from '@/utils/responsive';
 /** Canva CM2 — Home → Consolidated Collections, only for people in a group. */
 export function ConsolidatedHomeCard({ style }: { style?: ViewStyle }) {
   const navigation = useNavigation<any>();
-  const { inGroup: hasAccess, loading } = useConsolidatedAccess();
+  // Shown to the people who run the collection (managers and the host site).
+  const { runs: hasAccess, loading, canManage } = useRunsConsolidatedCollections();
   const [next, setNext] = useState<CollectionListItem | null>(null);
 
   useFocusEffect(
@@ -54,7 +55,9 @@ export function ConsolidatedHomeCard({ style }: { style?: ViewStyle }) {
           <AppText variant="meta" color={palette.stone} numberOfLines={1}>
             {next
               ? `${isToday ? 'Today' : formatDateInZone(next.scheduledDate || next.times.pickupStartAt, next.timezone)} · ${next.point.name} · pickup ${formatTimeInZone(next.times.pickupStartAt, next.timezone)}`
-              : 'No collections scheduled — tap to schedule one'}
+              : canManage
+                ? 'No collections scheduled — tap to schedule one'
+                : 'No collections scheduled yet'}
           </AppText>
         </View>
         <Ionicons name="chevron-forward" size={normalize(16)} color={palette.primary} />

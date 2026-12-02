@@ -50,6 +50,11 @@ export type ConsolidatedMe = {
   canManage: boolean;
   managedGroupIds: number[];
   receiverGroupIds: number[];
+  /**
+   * Groups whose collection point is hosted at a site this user works at. null from
+   * an older backend that doesn't send it.
+   */
+  hostedGroupIds: number[] | null;
   siteIdsWithOpenCollections: number[];
   /** Invitations to join a collection group that this user can answer. */
   pendingInvitationCount: number;
@@ -89,7 +94,8 @@ export type ConsolidatedGroup = {
   id: number;
   name: string;
   description?: string | null;
-  hostSite: { id: number; name: string };
+  /** contactName / contactMobile: the host site's own contact, the default for a new collection. */
+  hostSite: { id: number; name: string; contactName?: string | null; contactMobile?: string | null };
   timezone: string;
   points: CollectionPoint[];
   sites: { id: number; name: string; removedAt?: string | null; invitationStatus?: SiteInvitationStatus }[];
@@ -117,6 +123,8 @@ export type OpenCollection = {
   instructions?: string | null;
   lateAllowed: boolean;
   timezone: string;
+  /** The site already said it has nothing for this collection; it can still list food instead. */
+  respondedNothing?: boolean;
 };
 
 export type PersonRef = { id: number; name: string };
@@ -208,6 +216,9 @@ export type CollectionDashboard = {
     notReceived?: number;
     noContribution?: number;
     late?: number;
+    /** Listed food or said they have nothing this time. Absent from an older backend. */
+    responded?: number | null;
+    nothingToGive?: number | null;
   } | null;
   contributions: DashboardContribution[];
   sitesWithoutContribution?: { id: number; name: string }[];
@@ -250,6 +261,8 @@ export type CollectionListItem = {
   };
   counts?: { participating?: number; submitted?: number };
   totals?: { submittedKg?: number | null; verifiedKg?: number | null };
+  /** The charity collecting it, once claimed. Absent from an older backend. */
+  claim?: { charityName: string | null; claimedAt: string | null; collectedAt: string | null } | null;
 };
 
 export type ScheduleTimes = {
@@ -297,7 +310,15 @@ export type ConsolidatedSchedule = {
   participatingSiteIds?: number[];
 };
 
-export type EligibleSite = { id: number; name: string };
+export type EligibleSite = {
+  id: number;
+  name: string;
+  /** The site's own address and position, when known: the default collection point. */
+  address?: string | null;
+  postcode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+};
 export type EligibleUser = { id: number; name: string; canManage: boolean; email?: string | null };
 
 export type PermissionUser = {

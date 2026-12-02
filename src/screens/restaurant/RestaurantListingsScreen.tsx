@@ -46,7 +46,7 @@ import { showConfirmAlert } from '../../store/appAlertStore';
 import { CollectionStatusBadge } from '@/components/consolidated/CollectionStatusBadge';
 import { HandoverButton } from '@/components/consolidated/HandoverButton';
 import { consolidatedService } from '@/services/consolidated.service';
-import { canEditContribution, canWithdrawContribution } from '@/utils/consolidated';
+import { canEditContribution, canWithdrawContribution, formatDateInZone, formatTimeInZone } from '@/utils/consolidated';
 import { useAppContext } from '../../store/AppContext';
 import { useListingsStore } from '../../store/listingsStore';
 import { useSitesStore } from '../../store/sitesStore';
@@ -773,14 +773,18 @@ export function RestaurantListingsScreen({ navigation }: any) {
         ? 'Claimed on'
         : expired
           ? 'Expired on'
-          : 'Pickup dates';
+          : contribution
+            ? 'Drop-off date'
+            : 'Pickup dates';
     const dateValue = collected
       ? formatCollectedOn(item)
       : claimed
         ? formatClaimedOn(item)
         : expired
           ? formatExpiredOn(item)
-          : formatPickupDateRange(item.pickupFromTime, item.pickupByTime);
+          : contribution && contributionMeta?.handoverEndAt
+            ? formatDateInZone(contributionMeta.handoverEndAt, contributionMeta.timezone)
+            : formatPickupDateRange(item.pickupFromTime, item.pickupByTime);
 
     return (
       <View key={item.id} style={[styles.listingCard, adaptive.listingCard, { borderColor: theme.border }]}>
@@ -894,7 +898,7 @@ export function RestaurantListingsScreen({ navigation }: any) {
             {renderMetaBox(
               isAnimal,
               collected ? META_ICONS.impact : META_ICONS.time,
-              collected ? 'Impact' : 'Pickup time',
+              collected ? 'Impact' : contribution ? contributionTimeLabel(contributionMeta?.method) : 'Pickup time',
               <AppText
                 variant="caption"
                 style={[styles.metaValueText, adaptive.metaValueText]}
@@ -903,7 +907,9 @@ export function RestaurantListingsScreen({ navigation }: any) {
               >
                 {collected
                   ? getImpactText(item)
-                  : formatPickupTime(item.pickupFromTime, item.pickupByTime)}
+                  : contribution
+                    ? contributionWindow(contributionMeta)
+                    : formatPickupTime(item.pickupFromTime, item.pickupByTime)}
               </AppText>,
               'centered',
             )}
@@ -2146,3 +2152,19 @@ const styles = StyleSheet.create({
     fontSize: normalize(15),
   },
 });
+
+/**
+ * A contribution's food goes to the collection point, not to a charity: its card
+ * shows when to drop it off (or have it ready for staff), not the charity pickup.
+ */
+function contributionTimeLabel(method?: string | null): string {
+  return method === 'INTERNAL_COLLECTION' ? 'Ready for collection' : 'Drop-off time';
+}
+
+function contributionWindow(meta?: { handoverStartAt?: string; handoverEndAt?: string; timezone?: string } | null): string {
+  const start = meta?.handoverStartAt ? formatTimeInZone(meta.handoverStartAt, meta.timezone) : null;
+  const end = meta?.handoverEndAt ? formatTimeInZone(meta.handoverEndAt, meta.timezone) : null;
+  if (start && end) return `${start} - ${end}`;
+  if (end) return `By ${end}`;
+  return start ?? '—';
+}

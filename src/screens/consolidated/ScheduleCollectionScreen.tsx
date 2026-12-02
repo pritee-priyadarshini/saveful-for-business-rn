@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -13,7 +13,7 @@ import { WhiteSelect } from '@/components/WhiteSelect';
 import { MethodSelector } from '@/components/consolidated/MethodSelector';
 import { RecurrencePicker } from '@/components/consolidated/RecurrencePicker';
 import { SiteMultiSelect } from '@/components/consolidated/SiteMultiSelect';
-import { Chip, IconBubble, Notice, SectionTitle, Surface, cc, tabular } from '@/components/consolidated/ui';
+import { IconBubble, Notice, SectionTitle, Surface, cc, tabular } from '@/components/consolidated/ui';
 import { GuideHeaderRight, GuideTarget, tours, useScreenGuide } from '@/components/guide';
 import { normalize } from '@/utils/responsive';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
@@ -141,6 +141,16 @@ export function ScheduleCollectionScreen() {
   }, [groupId]);
 
   const group = groupDetail && groupDetail.id === groupId ? groupDetail : null;
+
+  // A new collection's contact comes from the host site's details in the system;
+  // the manager can still change it. Only fills what the manager hasn't typed.
+  const contactTouched = useRef(false);
+  useEffect(() => {
+    if (mode !== 'create' || contactTouched.current || !group) return;
+    const host = group.hostSite;
+    if (host.contactName?.trim()) setContactName(host.contactName.trim());
+    if (host.contactMobile?.trim()) setContactPhone(host.contactMobile.trim());
+  }, [group, mode]);
   const points = useMemo(() => (group?.points || []).filter((point) => point.isActive !== false), [group]);
   // Invited sites take part only once they accept (Canva CM1).
   const sites = useMemo(
@@ -351,17 +361,8 @@ export function ScheduleCollectionScreen() {
                 customDates={customDates}
                 onCustomDates={setCustomDates}
               />
-              <AppText variant="bodyBold" style={styles.subLabel}>Sites can start listing</AppText>
-              <View style={styles.chips}>
-                {[0, 1, 2, 3, 7].map((day) => (
-                  <Chip
-                    key={day}
-                    label={day === 0 ? 'On the day' : `${day} day${day === 1 ? '' : 's'} before`}
-                    selected={opensDaysBefore === day}
-                    onPress={() => setOpensDaysBefore(day)}
-                  />
-                ))}
-              </View>
+              {/* "Sites can start listing" is no longer asked: sites focus on listing and the
+                  drop-off deadline. New schedules open on the day; edits keep their saved value. */}
             </Section>
           ) : null}
 
@@ -465,10 +466,25 @@ export function ScheduleCollectionScreen() {
             <InputField label="Instructions" optional value={instructions} onChangeText={setInstructions} multiline placeholder="e.g. Use the rear gate" />
             <View style={styles.tileRow}>
               <View style={styles.flex}>
-                <InputField label="Contact name" value={contactName} onChangeText={setContactName} />
+                <InputField
+                  label="Contact name"
+                  value={contactName}
+                  onChangeText={(value) => {
+                    contactTouched.current = true;
+                    setContactName(value);
+                  }}
+                />
               </View>
               <View style={styles.flex}>
-                <InputField label="Contact phone" value={contactPhone} onChangeText={setContactPhone} keyboardType="phone-pad" />
+                <InputField
+                  label="Contact phone"
+                  value={contactPhone}
+                  onChangeText={(value) => {
+                    contactTouched.current = true;
+                    setContactPhone(value);
+                  }}
+                  keyboardType="phone-pad"
+                />
               </View>
             </View>
           </Section>

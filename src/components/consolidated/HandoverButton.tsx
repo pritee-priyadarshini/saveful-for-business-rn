@@ -32,7 +32,7 @@ export function HandoverButton({ contributionId, method, timezone, disabled, siz
           await consolidatedService.confirmHandover(contributionId);
           const at = new Date().toISOString();
           showSuccessAlert(
-            `${handoverSuccessLabel(method)} at ${formatTimeInZone(at, timezone)}. The receiver will now check it at the collection point.`,
+            `${handoverSuccessLabel(method)} at ${formatTimeInZone(at, timezone)}. Collection point staff will now check it.`,
             'Recorded',
           );
           onDone?.(at);

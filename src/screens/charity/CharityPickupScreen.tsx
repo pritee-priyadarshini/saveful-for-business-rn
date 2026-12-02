@@ -27,6 +27,7 @@ import { hp, normalize, useResponsiveLayout, wp } from '@/utils/responsive';
 import { buildDashboardShellStyles } from '@/utils/dashboardAdaptive';
 import { useReceiverFeed } from '@/hooks/useReceiverFeed';
 import { claimsService } from '@/services/claims.service';
+import { isItemCheckRequiredError } from '@/services/claims.service';
 import { showConfirmAlert } from '@/store/appAlertStore';
 import { PostCollectSurveyModal } from './components/postCollectSurveyModal';
 import { PendingChangeBanner } from '@/components/consolidated/PendingChangeBanner';
@@ -215,6 +216,11 @@ export default function CharityPickupScreen({ navigation }: any) {
           setSurveyVisible(true);
           void reload();
         } catch (error) {
+          // A consolidated pickup is confirmed item by item: open that check instead.
+          if (isItemCheckRequiredError(error)) {
+            navigation.navigate('PickupCheck', { claimId: pickup.claimId! });
+            return;
+          }
           showErrorAlert(
             error,
             'Could not mark collected',

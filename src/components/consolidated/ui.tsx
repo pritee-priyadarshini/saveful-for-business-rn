@@ -179,7 +179,14 @@ export function ActionButton({
       ) : icon ? (
         <Ionicons name={icon} size={normalize(compact ? 16 : 18)} color={color} />
       ) : null}
-      <AppText variant={compact ? 'bodySmall' : 'bodyBold'} color={color} style={compact ? styles.btnCompactText : undefined} numberOfLines={1}>
+      <AppText
+        variant={compact ? 'bodySmall' : 'bodyBold'}
+        color={color}
+        style={[compact ? styles.btnCompactText : undefined, styles.btnLabel]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+      >
         {label}
       </AppText>
     </Pressable>
@@ -612,6 +619,8 @@ const styles = StyleSheet.create({
   sectionCaption: { marginTop: 3 },
   sectionAction: { paddingVertical: 4, paddingLeft: 12 },
   bubble: { alignItems: 'center', justifyContent: 'center' },
+  // Android can measure a label a few pixels short and cut its last letters: let it shrink slightly instead.
+  btnLabel: { flexShrink: 1, paddingRight: 1 },
   btn: {
     minHeight: 46,
     borderRadius: cc.radiusSm,

@@ -35,3 +35,23 @@ export {
   formatApiError,
   formatApiErrorMessage,
 } from './apiError';
+
+/**
+ * Address and position of one of the organisation's sites, from the sites the app
+ * has loaded. Used for a listing made from a Make Food Count record, whose pickup
+ * is the record's site (which an admin may have picked), not the admin's own.
+ */
+export function siteLocationById(
+  siteId: number | null | undefined,
+): { address: string | null; postcode: string | undefined; coords: { lat: number; lng: number } | null } | null {
+  if (siteId == null) return null;
+  const site = (useSitesStore.getState().sites ?? []).find((row: any) => Number(row?.id) === siteId);
+  if (!site) return null;
+  const lat = Number(site.latitude ?? site.lat);
+  const lng = Number(site.longitude ?? site.lng);
+  return {
+    address: typeof site.address === 'string' && site.address.trim() ? site.address.trim() : null,
+    postcode: site.postcode ?? site.postCode ?? undefined,
+    coords: Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0) ? { lat, lng } : null,
+  };
+}

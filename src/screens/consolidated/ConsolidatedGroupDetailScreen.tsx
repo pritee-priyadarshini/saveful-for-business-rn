@@ -233,13 +233,13 @@ export function ConsolidatedGroupDetailScreen() {
             <PeopleGroup
               icon="briefcase-outline"
               title="Managers"
-              hint="Schedule collections, approve changes and publish to charities."
+              hint="Set up groups, schedule collections, manage participating sites and publish consolidated listings."
               people={group.managers}
             />
             <Divider />
             <PeopleGroup
               icon="clipboard-outline"
-              title="Receivers"
+              title="Collection point staff"
               hint="Confirm what arrives at the collection point."
               people={group.receivers}
               alsoManager={managerIds}

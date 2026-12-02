@@ -19,6 +19,7 @@ import { AppText } from '../../components/AppText';
 import { RatingSummary } from '@/components/RatingSummary';
 import { Screen } from '../../components/Screen';
 import { HeroHeader } from '../../components/HeroHeader';
+import { ConsolidatedUpdatesSection } from '@/components/consolidated/ConsolidatedUpdatesSection';
 import { Skeleton } from '../../components/Skeleton';
 import { palette } from '../../theme/colors';
 import { elevation } from '@/theme/elevation';
@@ -161,6 +162,7 @@ export function RestaurantUpdatesScreen() {
   const [canRateDriver, setCanRateDriver] = useState(false);
   const [needsPartnerRating, setNeedsPartnerRating] = useState(true);
   const [surveyDriverName, setSurveyDriverName] = useState('the driver');
+  const [sharedCollectionCount, setSharedCollectionCount] = useState(0);
 
   const loadUpdates = useCallback(
     async (force = false) => {
@@ -849,6 +851,14 @@ export function RestaurantUpdatesScreen() {
                 {renderFilterChip('animals', 'For Animals', animalCount, ANIMAL_THEME.categoryIcon)}
               </ScrollView>
             </View>
+
+            {/* Shared collections are food for people: hidden under "For Animals". */}
+            {updateFilter !== 'animals' ? (
+              <ConsolidatedUpdatesSection
+                style={[styles.section, adaptive.section]}
+                onCount={setSharedCollectionCount}
+              />
+            ) : null}
           </View>
         }
         renderItem={({ item: section }) => (
@@ -867,7 +877,7 @@ export function RestaurantUpdatesScreen() {
             </View>
           </View>
         )}
-        ListEmptyComponent={
+        ListEmptyComponent={updateFilter !== 'animals' && sharedCollectionCount > 0 ? null : (
           <View style={[styles.emptyState, adaptive.section]}>
             <Ionicons
               name={loadError ? 'cloud-offline-outline' : 'notifications-outline'}
@@ -891,7 +901,7 @@ export function RestaurantUpdatesScreen() {
               </Pressable>
             ) : null}
           </View>
-        }
+        )}
       />
 
       <PostPickupSurveyModal

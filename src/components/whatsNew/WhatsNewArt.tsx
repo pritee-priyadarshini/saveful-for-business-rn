@@ -206,7 +206,7 @@ export function CollectionBoard() {
           <T size={9} weight="bold" color={palette.kale} style={styles.tracked}>SITES LISTING</T>
         </View>
         <View style={styles.sourceTop}>
-          <T size={11} weight="semibold">Sites listed</T>
+          <T size={11} weight="semibold">Sites responded</T>
           <T size={11} weight="bold" color={palette.kale}>3 of 4</T>
         </View>
         <View style={styles.boardTrack}>

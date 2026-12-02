@@ -14,7 +14,10 @@ import type {
  * Not persisted: it resets on app start, which is what a reporting filter should do.
  */
 
-export type MfcPeriodPreset = 'this_week' | 'this_month' | 'last_3_months' | 'custom';
+export type MfcPeriodPreset = 'this_week' | 'this_month' | 'last_3_months' | 'all_time' | 'custom';
+
+/** "All time": from well before anyone could have recorded, to today. */
+export const MFC_ALL_TIME_FROM = '2020-01-01';
 
 export type MfcFilterKey = 'groupId' | 'territoryId' | 'clusterId' | 'siteId';
 
@@ -22,6 +25,7 @@ export const MFC_PERIOD_PRESETS: { value: MfcPeriodPreset; label: string }[] = [
   { value: 'this_week', label: 'This week' },
   { value: 'this_month', label: 'This month' },
   { value: 'last_3_months', label: 'Last 3 months' },
+  { value: 'all_time', label: 'All time' },
   { value: 'custom', label: 'Custom' },
 ];
 
@@ -45,6 +49,7 @@ export function parseIsoDate(iso: string): Date {
 /** From/to for a preset, ending today. Weeks start on Monday. */
 export function presetRange(preset: Exclude<MfcPeriodPreset, 'custom'>, now: Date = new Date()): { from: string; to: string } {
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (preset === 'all_time') return { from: MFC_ALL_TIME_FROM, to: toIsoDate(end) };
   const start = new Date(end);
   if (preset === 'this_week') {
     const sinceMonday = (end.getDay() + 6) % 7;

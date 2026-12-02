@@ -38,6 +38,7 @@ import { useAppContext } from '@/store/AppContext';
 import { useSitesStore } from '@/store/sitesStore';
 import { selectCanManageBilling, useSubscriptionStore } from '@/store/subscriptionStore';
 import { showErrorAlert, showSuccessAlert } from '@/utils/apiError';
+import { showConfirmAlert } from '@/store/appAlertStore';
 import {
 	canListPreferredSurplus,
 	formatWindowLabel,
@@ -182,6 +183,28 @@ export function SurplusScreen({ navigation }: any) {
 		openNetworkListing();
 	};
 
+	/** The site has no food for this collection: the organiser sees it responded, and reminders stop. */
+	const declareNothing = (row: OpenCollection & { siteId: number }) => {
+		showConfirmAlert({
+			title: 'Nothing to give this time?',
+			message: `We'll let the ${row.groupName} organiser know. You can still list food for this collection until ${formatTimeInZone(row.submissionsCloseAt, row.timezone)}.`,
+			confirmLabel: 'Nothing this time',
+			cancelLabel: 'Cancel',
+			onConfirm: async () => {
+				try {
+					await consolidatedService.declareNoContribution(row.id, row.siteId);
+					setOpenCollections((rows) =>
+						rows.map((item) =>
+							item.id === row.id && item.siteId === row.siteId ? { ...item, respondedNothing: true } : item,
+						),
+					);
+				} catch (error) {
+					showErrorAlert(error, 'Could not update');
+				}
+			},
+		});
+	};
+
 	const startRelease = (row: ConnectionToday) => {
 		const others = otherOpenConnections(today, row.connectionId);
 		if (others.length) {
@@ -248,6 +271,57 @@ export function SurplusScreen({ navigation }: any) {
 				]}
 			>
 				{todayLoading ? <ActivityIndicator color={palette.kale} /> : null}
+
+				{/* Shared collections still taking food: list for one, or say there's nothing this time. */}
+				{openCollections.some((row) => !row.lateAllowed) ? (
+					<View style={[styles.dueCard, elevation.flat]}>
+						<AppText variant="label" color={palette.kale}>SHARED COLLECTION</AppText>
+						<AppText variant="caption" color={palette.midgray}>
+							List your food for the collection, or let the organiser know you have nothing this time.
+						</AppText>
+						{openCollections.filter((row) => !row.lateAllowed).map((row, index) => (
+							<View key={`${row.id}-${row.siteId}`} style={[styles.dueRow, index > 0 && styles.dueRowDivider]}>
+								<View style={styles.dueRowCopy}>
+									<AppText variant="bodyBold" numberOfLines={1}>{row.groupName}</AppText>
+									<AppText variant="caption" color={palette.stone} numberOfLines={1}>
+										{formatDateInZone(row.scheduledDate || row.handoverStartAt, row.timezone)}
+										{row.siteName && new Set(openCollections.map((item) => item.siteId)).size > 1 ? ` · ${row.siteName}` : ''}
+										{` · list by ${formatTimeInZone(row.submissionsCloseAt, row.timezone)}`}
+									</AppText>
+									{row.respondedNothing ? (
+										<AppText variant="caption" color={palette.kale} numberOfLines={2}>
+											You told the organiser you have nothing this time.
+										</AppText>
+									) : (
+										<Pressable
+											hitSlop={6}
+											disabled={submitting}
+											onPress={() => declareNothing(row)}
+											accessibilityRole="button"
+										>
+											<AppText variant="caption" color={palette.primary} style={styles.nothingLink}>
+												Nothing to give this time
+											</AppText>
+										</Pressable>
+									)}
+								</View>
+								<Pressable
+									style={styles.dueRowBtn}
+									onPress={() =>
+										navigation.navigate('CreateListing', {
+											consolidatedCollectionId: row.id,
+											consolidatedSiteId: row.siteId,
+										})
+									}
+								>
+									<AppText variant="caption" style={styles.dueRowBtnText}>
+										{row.respondedNothing ? 'List food instead' : 'List food'}
+									</AppText>
+								</Pressable>
+							</View>
+						))}
+					</View>
+				) : null}
 
 				{availableConnections.length ? (
 					<View style={[styles.dueCard, elevation.flat]}>
@@ -657,6 +731,11 @@ const styles = StyleSheet.create({
 		borderRadius: 10,
 		paddingHorizontal: 12,
 		paddingVertical: 8,
+	},
+	nothingLink: {
+		fontFamily: 'Saveful-SemiBold',
+		textDecorationLine: 'underline',
+		marginTop: 2,
 	},
 	dueRowBtnText: {
 		color: palette.white,

@@ -28,6 +28,7 @@ import { showConfirmAlert, showAppAlert } from '@/store/appAlertStore';
 import { palette } from '@/theme/colors';
 import { Ionicons } from '@expo/vector-icons';
 import { ConsolidatedHomeCard } from '@/components/consolidated/ConsolidatedHomeCard';
+import { useConsolidatedStore } from '@/store/consolidatedStore';
 import { MakeFoodCountCard } from '@/components/makeFoodCount/MakeFoodCountCard';
 import { SavefulConnectCard } from '@/components/home/SavefulConnectCard';
 import { HomeImpactSection } from '@/components/home/HomeImpactSection';
@@ -247,7 +248,7 @@ export default function ManageSitesScreen() {
   const onRefresh = async () => {
     try {
       setRefreshing(true);
-      await loadData(true);
+      await Promise.all([loadData(true), useConsolidatedStore.getState().refreshHome()]);
     } finally {
       setRefreshing(false);
     }

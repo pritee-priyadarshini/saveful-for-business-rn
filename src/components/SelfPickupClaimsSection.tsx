@@ -8,6 +8,7 @@ import { ClaimPickupDetails } from '@/components/ClaimPickupDetails';
 import { PostCollectSurveyModal as CharitySurveyModal } from '@/screens/charity/components/postCollectSurveyModal';
 import { PostCollectSurveyModal as FarmerSurveyModal } from '@/screens/farmer/components/postCollectSurveyModal';
 import { claimsService } from '@/services/claims.service';
+import { isItemCheckRequiredError } from '@/services/claims.service';
 import { showConfirmAlert } from '@/store/appAlertStore';
 import { palette } from '@/theme/colors';
 import { getUserFriendlyErrorMessage, showErrorAlert } from '@/utils/apiError';
@@ -72,6 +73,11 @@ export function SelfPickupClaimsSection({
           setSurveyVisible(true);
           onChanged?.();
         } catch (error) {
+          // A consolidated pickup is confirmed item by item: open that check instead.
+          if (isItemCheckRequiredError(error)) {
+            navigation.navigate('PickupCheck', { claimId: claim.claimId });
+            return;
+          }
           showErrorAlert(
             error,
             'Could not mark collected',

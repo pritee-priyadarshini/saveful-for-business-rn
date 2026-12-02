@@ -49,7 +49,8 @@ export function ConsolidatedInvitationsScreen() {
   const afterAnswer = async () => {
     await load();
     // Access (e.g. open collections for this site) may have changed.
-    void useConsolidatedStore.getState().fetchMe(true).catch(() => undefined);
+    // The Home cards (invitation, Consolidated Collections) update straight away too.
+    void useConsolidatedStore.getState().refreshHome();
   };
 
   const accept = (row: SiteInvitation) => void withLock(async () => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -136,7 +136,7 @@ export function InsightsFilterCard({ organisationName }: { organisationName: str
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const activeCount = [groupId, territoryId, clusterId, siteId].filter((value) => value != null).length;
-  const rangeLabel = `${formatDisplayDate(from)} – ${formatDisplayDate(to)}`;
+  const rangeLabel = preset === 'all_time' ? 'All time' : `${formatDisplayDate(from)} – ${formatDisplayDate(to)}`;
 
   const choosePreset = (value: (typeof MFC_PERIOD_PRESETS)[number]['value']) => {
     setPreset(value);
@@ -144,15 +144,34 @@ export function InsightsFilterCard({ organisationName }: { organisationName: str
     if (value === 'custom') setSheetOpen(true);
   };
 
+  // Keep the chosen period in view: "All time" and "Custom" sit past the edge on phones.
+  const chipsRef = useRef<ScrollView>(null);
+  const chipX = useRef<Record<string, number>>({});
+  const [chipsReady, setChipsReady] = useState(false);
+  useEffect(() => {
+    const x = chipX.current[preset];
+    if (chipsReady && x != null) chipsRef.current?.scrollTo({ x: Math.max(0, x - 12), animated: true });
+  }, [preset, chipsReady]);
+
   return (
     <View style={styles.bar}>
       {/* Period: one tap, always visible. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="radiogroup">
+      <ScrollView
+        ref={chipsRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+        accessibilityRole="radiogroup"
+        onContentSizeChange={() => setChipsReady(true)}
+      >
         {MFC_PERIOD_PRESETS.map((option) => {
           const on = preset === option.value;
           return (
             <Pressable
               key={option.value}
+              onLayout={(event) => {
+                chipX.current[option.value] = event.nativeEvent.layout.x;
+              }}
               onPress={() => choosePreset(option.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}

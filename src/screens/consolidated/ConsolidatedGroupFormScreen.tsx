@@ -50,6 +50,8 @@ export function ConsolidatedGroupFormScreen() {
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
   const [directions, setDirections] = useState('');
+  /** The point's address came from the host site (not searched), so a new host replaces it. */
+  const [addressFromHost, setAddressFromHost] = useState(false);
   const [points, setPoints] = useState<CollectionPoint[]>([]);
   const [siteIds, setSiteIds] = useState<number[]>([]);
   const [hostSiteId, setHostSiteId] = useState<number | null>(null);
@@ -158,6 +160,22 @@ export function ConsolidatedGroupFormScreen() {
           : editing ? 'Will be invited when you save' : undefined,
   }));
   const hostOptions = siteOptions.filter((site) => siteIds.includes(site.id)).map((site) => ({ value: site.id, label: site.name }));
+
+  // A new group's collection point defaults to the host site's own address (as saved
+  // in the system), unless the manager has searched for a different one.
+  useEffect(() => {
+    if (editing || !hostSiteId) return;
+    if (address && !addressFromHost) return;
+    const host = eligibleSites.find((site) => site.id === hostSiteId);
+    if (!host?.address || host.latitude == null || host.longitude == null) return;
+    setAddress(host.address);
+    setPostcode(host.postcode || '');
+    setLat(host.latitude);
+    setLng(host.longitude);
+    setAddressFromHost(true);
+    setErrors((prev) => (prev.point ? { ...prev, point: '' } : prev));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hostSiteId, eligibleSites, editing]);
   const managerOptions = eligibleUsers
     .filter((user) => user.canManage || managerIds.includes(user.id))
     .map((user) => ({ id: user.id, name: user.name, locked: user.id === myId && !editing }));
@@ -367,6 +385,7 @@ export function ConsolidatedGroupFormScreen() {
             <PlacesSearchInput
               placeholder="Search the address"
               onPlaceSelected={(place) => {
+                setAddressFromHost(false);
                 setAddress(place.address);
                 setPostcode(place.postcode || '');
                 setLat(place.latitude);
@@ -379,6 +398,13 @@ export function ConsolidatedGroupFormScreen() {
                 <Ionicons name="checkmark-circle" size={normalize(16)} color={palette.kale} />
                 <AppText variant="meta" color={palette.midgray} style={styles.flex}>{address}</AppText>
               </View>
+            ) : null}
+            {!editing && (addressFromHost || (!address && eligibleSites.some((site) => site.address && site.latitude != null))) ? (
+              <AppText variant="meta" color={palette.stone}>
+                {addressFromHost
+                  ? "The host site's address. Search above to use a different one."
+                  : "Leave this empty to use the host site's address."}
+              </AppText>
             ) : null}
             <InputField label="Directions" optional value={directions} onChangeText={setDirections} multiline placeholder="e.g. Rear gate, next to the cool room" />
             {errors.point ? <AppText variant="meta" color={palette.danger}>{errors.point}</AppText> : null}
@@ -402,10 +428,10 @@ export function ConsolidatedGroupFormScreen() {
           {/* 4. People */}
           <FormSection guideId="groupForm.people" title="People" caption="Who runs the collection on the day.">
             <AppText variant="bodyBold" style={styles.subLabel}>Managers</AppText>
-            <AppText variant="meta" color={palette.stone}>Schedule collections, approve changes and publish to charities.</AppText>
+            <AppText variant="meta" color={palette.stone}>Set up groups, schedule collections, manage participating sites and publish consolidated listings.</AppText>
             <UserMultiSelect options={managerOptions} selected={managerIds} onChange={setManagerIds} />
             {errors.managers ? <AppText variant="meta" color={palette.danger}>{errors.managers}</AppText> : null}
-            <AppText variant="bodyBold" style={styles.subLabel}>Receivers</AppText>
+            <AppText variant="bodyBold" style={styles.subLabel}>Collection point staff</AppText>
             <AppText variant="meta" color={palette.stone}>Confirm what physically arrives at the collection point.</AppText>
             <UserMultiSelect options={receiverOptions} selected={receiverIds} onChange={setReceiverIds} />
           </FormSection>
@@ -487,7 +513,7 @@ function ArchivedGroupSummary({
         </View>
         <Divider />
         <InfoRow icon="person-outline" label="Managers" value={names(group.managers)} />
-        <InfoRow icon="clipboard-outline" label="Receivers" value={names(group.receivers)} />
+        <InfoRow icon="clipboard-outline" label="Collection point staff" value={names(group.receivers)} />
       </Surface>
       {canRestore ? (
         <>

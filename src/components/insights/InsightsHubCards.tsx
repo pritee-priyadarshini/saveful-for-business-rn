@@ -8,14 +8,12 @@ import { tabular } from '@/components/consolidated/ui';
 import { MFC } from '@/constants/makeFoodCount';
 import { makeFoodCountService } from '@/services/makeFoodCount.service';
 import type { ImpactFilter } from '@/store/impactStore';
-import { buildInsightsQuery, toIsoDate } from '@/store/mfcInsightsStore';
+import { MFC_ALL_TIME_FROM, buildInsightsQuery, toIsoDate } from '@/store/mfcInsightsStore';
 import { palette } from '@/theme/colors';
 import type { InsightsOverview } from '@/types/makeFoodCount';
 import type { ImpactDisplayStats } from '@/utils/impactData';
 import { normalize } from '@/utils/responsive';
 
-/** "All time" for Make Food Count: well before anyone could have recorded. */
-const ALL_TIME_FROM = '2020-01-01';
 
 /** The hub's period as the Make Food Count range (YYYY-MM-DD, inclusive). */
 export function mfcRangeFor(filter: ImpactFilter): { from: string; to: string } {
@@ -23,7 +21,7 @@ export function mfcRangeFor(filter: ImpactFilter): { from: string; to: string } 
   if (filter.mode === 'custom' && filter.startDate) {
     return { from: filter.startDate, to: filter.endDate ?? today };
   }
-  return { from: ALL_TIME_FROM, to: today };
+  return { from: MFC_ALL_TIME_FROM, to: today };
 }
 
 /** Make Food Count totals for the hub's period, across everything the user can see. */

@@ -29,6 +29,7 @@ export function SourceDrilldownScreen() {
   const entry = useMfcInsightsStore((s) => s.drilldowns[source]);
   const from = useMfcInsightsStore((s) => s.from);
   const to = useMfcInsightsStore((s) => s.to);
+  const preset = useMfcInsightsStore((s) => s.periodPreset);
   const loadSourceDrilldown = useMfcInsightsStore((s) => s.loadSourceDrilldown);
   const queryKey = useMfcInsightsStore(insightsQueryKey);
 
@@ -82,7 +83,7 @@ export function SourceDrilldownScreen() {
           </View>
         </View>
         <AppText variant="meta" color={palette.stone}>
-          {`${formatDisplayDate(from)} – ${formatDisplayDate(to)}, with your Food Tracking filters`}
+          {`${preset === 'all_time' ? 'All time' : `${formatDisplayDate(from)} – ${formatDisplayDate(to)}`}, with your Food Tracking filters`}
         </AppText>
 
         {error && !loading ? (

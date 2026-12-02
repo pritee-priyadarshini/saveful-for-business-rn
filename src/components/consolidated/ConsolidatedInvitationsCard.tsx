@@ -1,10 +1,10 @@
-import React, { useCallback, useState } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '@/components/AppText';
-import { consolidatedService } from '@/services/consolidated.service';
+import { useConsolidatedHomeRefresh } from '@/hooks/useConsolidatedHomeRefresh';
 import { useAppContext } from '@/store/AppContext';
 import { useConsolidatedStore } from '@/store/consolidatedStore';
 import { palette } from '@/theme/colors';
@@ -20,20 +20,11 @@ export function ConsolidatedInvitationsCard({ style }: { style?: ViewStyle }) {
   const navigation = useNavigation<any>();
   const { selectedRole } = useAppContext();
   const featureOff = useConsolidatedStore((state) => state.featureOff);
-  const [count, setCount] = useState(0);
+  const invitations = useConsolidatedStore((state) => state.invitations);
+  // Loaded and kept fresh by useConsolidatedHomeRefresh (focus, app back in front, pull to refresh).
+  useConsolidatedHomeRefresh();
 
-  useFocusEffect(
-    useCallback(() => {
-      if ((!isBusinessRole(selectedRole) && !CONSOLIDATED_PREVIEW) || featureOff) return undefined;
-      let cancelled = false;
-      consolidatedService
-        .listInvitations()
-        .then((rows) => { if (!cancelled) setCount(rows.length); })
-        .catch(() => { if (!cancelled) setCount(0); });
-      return () => { cancelled = true; };
-    }, [featureOff, selectedRole]),
-  );
-
+  const count = (!isBusinessRole(selectedRole) && !CONSOLIDATED_PREVIEW) || featureOff ? 0 : invitations?.length ?? 0;
   if (!count) return null;
   return (
     <Pressable

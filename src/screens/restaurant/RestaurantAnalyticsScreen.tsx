@@ -629,8 +629,12 @@ export function RestaurantAnalyticsScreen({
                 refreshNonce={foodsRefreshNonce}
                 onOpenTracking={() => {
                   // Open Food Tracking on the same period the hub shows.
-                  const { from, to } = mfcRangeFor(filter);
-                  useMfcInsightsStore.getState().setRange(from, to);
+                  if (filter.mode === 'all_time') {
+                    useMfcInsightsStore.getState().setPreset('all_time');
+                  } else {
+                    const { from, to } = mfcRangeFor(filter);
+                    useMfcInsightsStore.getState().setRange(from, to);
+                  }
                   stackNavigation.navigate('MakeFoodCount', { screen: 'MfcFoodImpact' });
                 }}
                 onOpenRedistribution={() => stackNavigation.navigate('InsightsRedistribution')}

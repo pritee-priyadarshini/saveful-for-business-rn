@@ -120,6 +120,11 @@ export function CollectionDashboardScreen() {
   );
   const participating = data.counts?.participating ?? 0;
   const listed = data.counts?.submitted ?? 0;
+  // Sites that said "nothing this time" have responded too (an older backend has no count).
+  const responded = data.counts?.responded ?? listed;
+  const nothingSites = data.contributions
+    .filter((row) => row.status === 'NO_CONTRIBUTION' && row.submittedBy)
+    .map((row) => row.site.name);
   const receiptOpen = !['PUBLISHED', 'CLAIMED', 'AWAITING_ITEM_CHECK', 'COMPLETED', 'CANCELLED', 'EXPIRED'].includes(data.status);
 
   const closeSubmissions = () => {
@@ -218,10 +223,15 @@ export function CollectionDashboardScreen() {
             {data.counts ? (
               <>
                 <View style={styles.rowBetween}>
-                  <AppText variant="bodyBold">Sites listed</AppText>
-                  <AppText variant="bodyBold" color={palette.kale}>{listed} of {participating}</AppText>
+                  <AppText variant="bodyBold">Sites responded</AppText>
+                  <AppText variant="bodyBold" color={palette.kale}>{responded} of {participating}</AppText>
                 </View>
-                <ProgressBar value={listed} total={participating} />
+                <ProgressBar value={responded} total={participating} />
+                {nothingSites.length ? (
+                  <AppText variant="meta" color={palette.stone}>
+                    {`Nothing to give this time: ${nothingSites.join(', ')}`}
+                  </AppText>
+                ) : null}
                 <StatGrid>
                   <Stat label="Listed" value={formatKg(data.totals?.submittedKg)} unit="kg" icon="basket-outline" />
                   <Stat label="Verified at the point" value={formatKg(data.totals?.verifiedKg)} unit="kg" icon="shield-checkmark-outline" />
