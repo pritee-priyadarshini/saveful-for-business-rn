@@ -174,7 +174,7 @@ export type RootStackParamList = {
   ConsolidatedGroups: undefined;
   ConsolidatedGroupForm: { groupId?: number } | undefined;
   ConsolidatedGroupDetail: { groupId: number };
-  ConsolidatedCollections: { groupId?: number; tab?: 'upcoming' | 'active' | 'past' } | undefined;
+  ConsolidatedCollections: { groupId?: number; tab?: 'overdue' | 'upcoming' | 'active' | 'past' } | undefined;
   ScheduleCollection: {
     groupId?: number;
     scheduleId?: number;

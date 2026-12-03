@@ -28,6 +28,7 @@ import { showConfirmAlert, showAppAlert } from '@/store/appAlertStore';
 import { palette } from '@/theme/colors';
 import { Ionicons } from '@expo/vector-icons';
 import { ConsolidatedHomeCard } from '@/components/consolidated/ConsolidatedHomeCard';
+import { ConsolidatedListPromptCard } from '@/components/consolidated/ConsolidatedListPromptCard';
 import { useConsolidatedStore } from '@/store/consolidatedStore';
 import { MakeFoodCountCard } from '@/components/makeFoodCount/MakeFoodCountCard';
 import { SavefulConnectCard } from '@/components/home/SavefulConnectCard';
@@ -518,6 +519,7 @@ export default function ManageSitesScreen() {
 
         <ConsolidatedInvitationsCard style={{ marginHorizontal: wp(4), marginBottom: hp(1.2) }} />
         <ConsolidatedHomeCard style={{ marginHorizontal: wp(4), marginBottom: hp(2) }} />
+        <ConsolidatedListPromptCard style={{ marginHorizontal: wp(4), marginBottom: hp(2) }} />
 
         <View style={[styles.sitesHeader, tabletInsetReset]}>
           <View style={styles.sitesHeaderLeft}>

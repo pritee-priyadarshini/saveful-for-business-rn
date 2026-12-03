@@ -12,6 +12,7 @@ import { CollectionStatusBadge } from '@/components/consolidated/CollectionStatu
 import { CollectionTimesCard } from '@/components/consolidated/CollectionTimesCard';
 import { ContributionRow } from '@/components/consolidated/ContributionRow';
 import { ReceiptSheet } from '@/components/consolidated/ReceiptSheet';
+import { HandoverButton } from '@/components/consolidated/HandoverButton';
 import {
   Divider, IconBubble, InfoRow, Notice, Pill, ProgressBar, SectionTitle, Stat, StatGrid, Surface, cc,
 } from '@/components/consolidated/ui';
@@ -297,6 +298,44 @@ export function CollectionDashboardScreen() {
         </GuideTarget>
         )}
 
+        {/* Before it is listed: let nearby charities know a collection is coming. */}
+        {canManage && ['SCHEDULED', 'OPEN', 'SUBMISSIONS_CLOSED'].includes(data.status) ? (
+          <Surface style={styles.gap10}>
+            <AppText variant="bodyBold">Let charities know it&apos;s coming</AppText>
+            <AppText variant="bodySmall" color={palette.stone}>
+              Nearby charities get a heads-up about this collection (collection point, day and pickup time) so they
+              can plan. They can claim it once you publish the final quantities.
+            </AppText>
+            <Button
+              label="Send heads-up to charities"
+              icon="megaphone-outline"
+              onPress={() =>
+                showConfirmAlert({
+                  title: 'Send a heads-up?',
+                  message: 'Nearby charities will be told a shared collection is coming. You can only send this once.',
+                  confirmLabel: 'Send',
+                  cancelLabel: 'Cancel',
+                  onConfirm: async () => {
+                    try {
+                      const result = await consolidatedService.charityHeadsUp(data.id);
+                      showSuccessAlert(
+                        result.alreadySent
+                          ? 'Charities were already told about this collection.'
+                          : result.notified
+                            ? 'Nearby charities have been told the collection is coming.'
+                            : 'No charities were found near the collection point.',
+                        result.alreadySent ? 'Already sent' : 'Heads-up sent',
+                      );
+                    } catch (error) {
+                      showErrorAlert(error, 'Could not send the heads-up');
+                    }
+                  },
+                })
+              }
+            />
+          </Surface>
+        ) : null}
+
         {/* Needs a decision */}
         {(late.length || openChanges.length) && canManage ? (
           <GuideTarget id="dashboard.decisions" style={styles.gap12}>
@@ -464,6 +503,15 @@ export function CollectionDashboardScreen() {
             <AppText variant="bodyBold">
               {myContribution ? 'Your food for this collection' : 'List food from your site for this consolidated collection'}
             </AppText>
+            {myContribution?.status === 'SUBMITTED' ? (
+              <HandoverButton
+                contributionId={myContribution.id}
+                method={data.method}
+                timezone={data.timezone}
+                size="default"
+                onDone={() => void load()}
+              />
+            ) : null}
             {myContribution ? (
               <Button
                 label="View your food"

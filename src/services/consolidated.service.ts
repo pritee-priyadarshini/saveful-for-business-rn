@@ -775,7 +775,7 @@ export const consolidatedService = {
   },
 
   async listCollections(params: {
-    tab?: 'upcoming' | 'active' | 'past';
+    tab?: 'overdue' | 'upcoming' | 'active' | 'past';
     groupId?: number;
     page?: number;
     limit?: number;
@@ -894,6 +894,13 @@ export const consolidatedService = {
         detail: record.detail == null ? (record.summary == null ? null : str(record.summary)) : str(record.detail),
       };
     });
+  },
+
+  /** Heads-up to nearby charities that the collection is coming (before it is published). Once per collection. */
+  async charityHeadsUp(collectionId: number): Promise<{ notified: number; alreadySent: boolean }> {
+    const response = await api.post(`/consolidated/collections/${collectionId}/charity-heads-up`);
+    const body = (unwrapData(response.data) ?? {}) as { notified?: number; alreadySent?: boolean };
+    return { notified: Number(body.notified ?? 0), alreadySent: Boolean(body.alreadySent) };
   },
 
   /** "Nothing to give this time": the site has responded, so it isn't chased. */

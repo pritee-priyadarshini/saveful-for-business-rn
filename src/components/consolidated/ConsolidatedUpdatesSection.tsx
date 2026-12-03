@@ -53,11 +53,12 @@ export function ConsolidatedUpdatesSection({
       Promise.all([
         consolidatedService.listCollections({ tab: 'active', limit: 20 }).catch(() => ({ items: [] as CollectionListItem[] })),
         consolidatedService.listCollections({ tab: 'past', limit: 20 }).catch(() => ({ items: [] as CollectionListItem[] })),
-      ]).then(([active, past]) => {
+        consolidatedService.listCollections({ tab: 'overdue', limit: 20 }).catch(() => ({ items: [] as CollectionListItem[] })),
+      ]).then(([active, past, overdue]) => {
         if (cancelled) return;
         const now = Date.now();
         const seen = new Set<number>();
-        const next = [...active.items, ...past.items].filter((row) => {
+        const next = [...overdue.items, ...active.items, ...past.items].filter((row) => {
           if (seen.has(row.id) || !CLAIMED_STATUSES.includes(row.status)) return false;
           seen.add(row.id);
           if (row.status !== 'COMPLETED') return true;

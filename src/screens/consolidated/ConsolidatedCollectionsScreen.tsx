@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -19,11 +19,12 @@ import { formatKg, formatWindowInZone, methodLabel, todayKey } from '@/utils/con
 import { normalize } from '@/utils/responsive';
 import type { CollectionListItem, ConsolidatedGroup } from '@/types/consolidated';
 
-type Tab = 'upcoming' | 'active' | 'past';
+type Tab = 'overdue' | 'upcoming' | 'active' | 'past';
 
 const EMPTY: Record<Tab, { title: string; body: string }> = {
-  active: { title: 'Nothing happening right now', body: 'Collections appear here on the day sites can list food.' },
-  upcoming: { title: 'No upcoming collections', body: 'Schedule a one-off or recurring collection for your group.' },
+  overdue: { title: 'Nothing overdue', body: 'Claimed collections the charity hasn\u2019t confirmed picking up appear here.' },
+  active: { title: 'Nothing happening right now', body: 'Collections in the next 7 days, and ones running now, appear here.' },
+  upcoming: { title: 'No upcoming collections', body: 'Collections more than 7 days away appear here.' },
   past: { title: 'No past collections yet', body: 'Completed, cancelled and expired collections are kept here.' },
 };
 
@@ -106,12 +107,36 @@ export function ConsolidatedCollectionsScreen() {
             value={tab}
             onChange={(value) => { setTab(value); setLoading(true); }}
             options={[
-              { value: 'active', label: 'Today' },
+              { value: 'overdue', label: 'Overdue' },
+              { value: 'active', label: 'Active' },
               { value: 'upcoming', label: 'Upcoming' },
               { value: 'past', label: 'Past' },
             ]}
           />
         </GuideTarget>
+
+        {/* Groups are set up here too, not only from Account. */}
+        {canManage ? (
+          <View style={styles.groupsRow}>
+            <Pressable
+              onPress={() => navigation.navigate('ConsolidatedGroups')}
+              style={({ pressed }) => [styles.groupsLink, pressed && { opacity: 0.8 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Manage collection groups"
+            >
+              <Ionicons name="git-merge-outline" size={normalize(16)} color={palette.primary} />
+              <AppText variant="bodyBold" color={palette.primary} numberOfLines={1}>Collection groups</AppText>
+              <Ionicons name="chevron-forward" size={normalize(14)} color={palette.primary} />
+            </Pressable>
+            <Button
+              label="New group"
+              icon="add"
+              size="compact"
+              variant="secondary"
+              onPress={() => navigation.navigate('ConsolidatedGroupForm')}
+            />
+          </View>
+        ) : null}
 
         {groupChips.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -157,6 +182,9 @@ function CollectionCard({ row, onPress }: { row: CollectionListItem; onPress: ()
   const isToday = row.scheduledDate === todayKey(row.timezone);
   const participating = row.counts?.participating ?? 0;
   const submitted = row.counts?.submitted ?? 0;
+  const pickupEnd = row.times.pickupEndAt ? Date.parse(row.times.pickupEndAt) : NaN;
+  const overdue =
+    ['CLAIMED', 'AWAITING_ITEM_CHECK'].includes(row.status) && Number.isFinite(pickupEnd) && pickupEnd < Date.now();
   return (
     <Surface onPress={onPress} style={styles.card}>
       <View style={styles.dateCol}>
@@ -197,13 +225,24 @@ function CollectionCard({ row, onPress }: { row: CollectionListItem; onPress: ()
             </AppText>
           </View>
         ) : null}
-        <CollectionStatusBadge status={row.status} />
+        <View style={styles.badges}>
+          <CollectionStatusBadge status={row.status} />
+          {overdue ? (
+            <AppText variant="meta" color={cc.warnText} style={styles.overdueText}>
+              Overdue: charity hasn&apos;t confirmed pickup
+            </AppText>
+          ) : null}
+        </View>
       </View>
     </Surface>
   );
 }
 
 const styles = StyleSheet.create({
+  groupsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  groupsLink: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minHeight: 44 },
+  badges: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  overdueText: { fontFamily: 'Saveful-SemiBold' },
   body: { paddingHorizontal: normalize(16), paddingTop: normalize(4), paddingBottom: normalize(40), gap: normalize(12) },
   flex: { flex: 1, minWidth: 0 },
   loader: { marginTop: 24 },

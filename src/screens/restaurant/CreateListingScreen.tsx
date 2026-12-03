@@ -636,6 +636,7 @@ export function CreateListingScreen({ navigation, route }: any) {
               handoverEndAt: logistics.handoverEndAt,
               timezone: logistics.timezone,
               status: result.status,
+              contributionId: result.id,
             },
           });
         } catch (error: any) {

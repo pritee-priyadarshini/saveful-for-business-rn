@@ -127,8 +127,8 @@ export const collectionsTour: GuideTour = {
     },
     {
       target: 'collections.tabs',
-      title: 'Today, upcoming and past',
-      body: 'Today shows collections that are running now: sites listing food, food arriving, a charity on the way. Upcoming and Past show the rest.',
+      title: 'Overdue, active, upcoming and past',
+      body: 'Active shows what needs doing: collections in the next 7 days and ones running now. Overdue holds claimed collections the charity hasn\u2019t confirmed picking up. Upcoming and Past show the rest.',
     },
     {
       target: 'collections.schedule',

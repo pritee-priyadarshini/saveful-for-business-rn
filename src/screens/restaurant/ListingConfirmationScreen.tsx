@@ -17,6 +17,7 @@ import { hp, normalize, useResponsiveLayout, wp } from '@/utils/responsive';
 import { buildDashboardShellStyles } from '@/utils/dashboardAdaptive';
 import { useTransparentStatusBar } from '@/hooks/useTransparentStatusBar';
 import { handoverInstruction } from '@/utils/consolidated';
+import { HandoverButton } from '@/components/consolidated/HandoverButton';
 import type { HandoverMethod } from '@/types/consolidated';
 
 export function ListingConfirmationScreen({ navigation, route }: any) {
@@ -105,7 +106,9 @@ export function ListingConfirmationScreen({ navigation, route }: any) {
                   })}
                 </AppText>
                 <AppText variant="bodySmall" color={palette.stone} style={styles.center}>
-                  When it's done, confirm the handover from Your Listings.
+                  {consolidated.method === 'INTERNAL_COLLECTION'
+                    ? 'Once staff have collected it, tap "Confirm food collected" below, or on this listing in Your Listings.'
+                    : 'Once you have dropped it off, tap "Confirm food dropped off" below, or on this listing in Your Listings.'}
                 </AppText>
               </>
             ) : (
@@ -142,18 +145,23 @@ export function ListingConfirmationScreen({ navigation, route }: any) {
               ))}
             </View>
 
-            <View style={styles.section}>
-              <AppText variant="bodyBold">Pickup Time</AppText>
-              <AppText variant="body">
-                {listing?.pickupFromTime ? formatDateTime(listing.pickupFromTime) : '--'} -{' '}
-                {listing?.pickupByTime ? formatDateTime(listing.pickupByTime) : '--'}
-              </AppText>
-            </View>
+            {/* A shared collection's food goes to the collection point (said above), not to a charity pickup. */}
+            {consolidated ? null : (
+              <>
+                <View style={styles.section}>
+                  <AppText variant="bodyBold">Pickup Time</AppText>
+                  <AppText variant="body">
+                    {listing?.pickupFromTime ? formatDateTime(listing.pickupFromTime) : '--'} -{' '}
+                    {listing?.pickupByTime ? formatDateTime(listing.pickupByTime) : '--'}
+                  </AppText>
+                </View>
 
-            <View style={styles.section}>
-              <AppText variant="bodyBold">Pickup Location</AppText>
-              <AppText variant="body">{listing?.pickupAddress || 'N/A'}</AppText>
-            </View>
+                <View style={styles.section}>
+                  <AppText variant="bodyBold">Pickup Location</AppText>
+                  <AppText variant="body">{listing?.pickupAddress || 'N/A'}</AppText>
+                </View>
+              </>
+            )}
 
             <View style={styles.section}>
               <AppText variant="bodyBold">Allergens</AppText>
@@ -193,6 +201,14 @@ export function ListingConfirmationScreen({ navigation, route }: any) {
           </Card>
 
           <View style={[styles.actions, tabletInsetReset]}>
+            {consolidated?.contributionId && consolidated.status !== 'LATE_PENDING_APPROVAL' ? (
+              <HandoverButton
+                contributionId={Number(consolidated.contributionId)}
+                method={consolidated.method as HandoverMethod | undefined}
+                timezone={consolidated.timezone}
+                size="default"
+              />
+            ) : null}
             <Pressable style={styles.primaryBtn} onPress={() => navigation.navigate('Surplus')}>
               <AppText variant="caption" style={styles.primaryText}>
                 + List More Surplus
@@ -255,6 +271,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   impactCard: {
+    marginTop: hp(1.5),
     padding: wp(5),
     marginHorizontal: wp(4),
     borderRadius: normalize(20),

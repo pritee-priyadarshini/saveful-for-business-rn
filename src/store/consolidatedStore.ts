@@ -12,7 +12,7 @@ import type {
   SiteInvitation,
 } from '@/types/consolidated';
 
-type TabKey = 'upcoming' | 'active' | 'past';
+type TabKey = 'overdue' | 'upcoming' | 'active' | 'past';
 
 type ConsolidatedState = {
   me: ConsolidatedMe | null;

@@ -31,6 +31,7 @@ import { useMakeFoodCountStore } from '@/store/makeFoodCountStore';
 import { MFC_ENABLED } from '@/config/features';
 import { useModuleGate } from '@/hooks/useModuleGate';
 import { ConsolidatedHomeCard } from '@/components/consolidated/ConsolidatedHomeCard';
+import { ConsolidatedListPromptCard } from '@/components/consolidated/ConsolidatedListPromptCard';
 import { useConsolidatedStore } from '@/store/consolidatedStore';
 import { ConsolidatedInvitationsCard } from '@/components/consolidated/ConsolidatedInvitationsCard';
 import { isVirtualHqSiteId } from '@/utils/defaultHqSite';
@@ -513,6 +514,7 @@ export function RestaurantHomeScreen({ navigation }: any) {
 
               <ConsolidatedInvitationsCard style={{ marginBottom: 10 }} />
               <ConsolidatedHomeCard />
+              <ConsolidatedListPromptCard style={{ marginTop: 10 }} />
 
               <HomeImpactSection />
             </View>
