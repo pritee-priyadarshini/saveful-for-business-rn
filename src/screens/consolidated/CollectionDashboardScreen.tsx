@@ -26,6 +26,8 @@ import {
   zonedDateTimeToUtc, toHHmm,
 } from '@/utils/consolidated';
 import { normalize } from '@/utils/responsive';
+import { profileSiteIds } from '@/utils/impactSites';
+import { useAuthStore } from '@/store/authStore';
 import type { AuditEntry, ChangeRequest, CollectionDashboard, DashboardContribution } from '@/types/consolidated';
 import { AppDateTimePicker, type DateTimePickerEvent } from '@/components/AppDateTimePicker';
 
@@ -34,6 +36,7 @@ const POLL_STATUSES = ['OPEN', 'SUBMISSIONS_CLOSED', 'PUBLISHED', 'CLAIMED'];
 export function CollectionDashboardScreen() {
   useTransparentStatusBar('light');
   const navigation = useNavigation<any>();
+  const authUser = useAuthStore((state) => state.authUser);
   const route = useRoute<any>();
   const collectionId = Number(route.params?.collectionId);
   const [data, setData] = useState<CollectionDashboard | null>(null);
@@ -105,6 +108,26 @@ export function CollectionDashboardScreen() {
 
   const canManage = Boolean(data.permissions?.canManage);
   const canReceive = Boolean(data.permissions?.canReceive || canManage);
+  // A participating site (not running the collection): it only needs the logistics and a
+  // way to list its food; the overview, other sites and reminders are for the organisers.
+  const participantView = !canManage && !canReceive;
+  const ownSiteIds = new Set(profileSiteIds(authUser));
+  const takingPart = data.participatingSiteIds ?? [];
+  const mySiteId = takingPart.find((id) => ownSiteIds.has(id)) ?? takingPart[0];
+  const myContribution = data.contributions.find(
+    (row) => row.site.id === mySiteId && !['WITHDRAWN', 'NO_CONTRIBUTION'].includes(row.status),
+  );
+  // Before the deadline; after it, until pickup, the food goes to the manager as a late request.
+  const canListFood = ['SCHEDULED', 'OPEN', 'SUBMISSIONS_CLOSED', 'PUBLISHED', 'CLAIMED'].includes(data.status);
+  const listFood = () =>
+    navigation.navigate('Tabs', {
+      screen: 'Listings',
+      params: {
+        screen: 'CreateListing',
+        params: { consolidatedCollectionId: data.id, consolidatedSiteId: mySiteId },
+        initial: false,
+      },
+    });
   const blockers = data.permissions?.publishBlockers || [];
   const internal = data.method === 'INTERNAL_COLLECTION';
   // Decisions only while they can still change something: once food has left the
@@ -209,6 +232,7 @@ export function CollectionDashboardScreen() {
 
       <View style={styles.body}>
         {/* Overview */}
+        {participantView ? null : (
         <GuideTarget id="dashboard.overview">
           <Surface style={styles.gap12}>
             <View style={styles.rowBetween}>
@@ -257,7 +281,10 @@ export function CollectionDashboardScreen() {
           </Surface>
         </GuideTarget>
 
+        )}
+
         {/* What happens next */}
+        {participantView ? null : (
         <GuideTarget id="dashboard.next">
           <NextStep
             data={data}
@@ -268,6 +295,7 @@ export function CollectionDashboardScreen() {
             onReport={() => navigation.navigate('ConsolidatedReport', { groupId: data.group.id })}
           />
         </GuideTarget>
+        )}
 
         {/* Needs a decision */}
         {(late.length || openChanges.length) && canManage ? (
@@ -307,6 +335,8 @@ export function CollectionDashboardScreen() {
           </GuideTarget>
         ) : null}
 
+        {participantView ? null : (
+        <>
         {/* Sites */}
         <SectionTitle
           title="Participating sites"
@@ -380,9 +410,18 @@ export function CollectionDashboardScreen() {
           </>
         ) : null}
 
+        </>
+        )}
+
         {/* Logistics */}
         <SectionTitle title="Logistics" />
-        <CollectionTimesCard method={data.method} timezone={data.timezone} times={data.times} status={data.status} />
+        <CollectionTimesCard
+          method={data.method}
+          timezone={data.timezone}
+          times={data.times}
+          status={data.status}
+          hidePickup={participantView}
+        />
         <Surface style={styles.gap10}>
           <InfoRow
             icon="location-outline"
@@ -418,6 +457,32 @@ export function CollectionDashboardScreen() {
             </>
           ) : null}
         </Surface>
+
+        {/* Participating site: list its food for this collection (or see what it listed). */}
+        {participantView ? (
+          <Surface style={styles.gap10}>
+            <AppText variant="bodyBold">
+              {myContribution ? 'Your food for this collection' : 'List food from your site for this consolidated collection'}
+            </AppText>
+            {myContribution ? (
+              <Button
+                label="View your food"
+                icon="basket-outline"
+                variant="secondary"
+                onPress={() =>
+                  navigation.navigate('ContributionDetail', {
+                    listingId: myContribution.listingId,
+                    contributionId: myContribution.id,
+                  })
+                }
+              />
+            ) : canListFood ? (
+              <Button label="List food" icon="add-circle-outline" onPress={listFood} />
+            ) : (
+              <AppText variant="bodySmall" color={palette.stone}>Listing for this collection has closed.</AppText>
+            )}
+          </Surface>
+        ) : null}
       </View>
 
       <ReceiptSheet
@@ -532,10 +597,8 @@ function NextStep({
   const tz = data.timezone;
   switch (data.status) {
     case 'SCHEDULED':
-      return (
-        <StepCard icon="calendar-outline" title="Scheduled"
-          body={`Sites can start listing food from ${formatInTimezone(data.times.opensAt, tz)}.`} />
-      );
+      // Sites can list any time before the deadline, so there is no "listing opens at" step to show.
+      return null;
     case 'OPEN':
       return (
         <StepCard icon="restaurant-outline" title="Sites are listing food"

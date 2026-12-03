@@ -17,6 +17,8 @@ const HEADER_GAP_TOP = 6;
 
 type Props = {
   title?: string;
+  /** The page within Make Food Count, under the title (e.g. "Food Tracking"). */
+  subtitle?: string | null;
   /** Current site, shown on the right. */
   siteName?: string | null;
   /** Opens the site switcher. Without it the site name is plain text. */
@@ -29,7 +31,7 @@ type Props = {
  * Compact top bar for Make Food Count: back, title and site on one 56pt row.
  * Eggplant bar with a white title; the controls sit on white so they read as buttons.
  */
-export function MfcHeader({ title = 'Make Food Count', siteName, onSitePress, showBack = true }: Props) {
+export function MfcHeader({ title = 'Make Food Count', subtitle, siteName, onSitePress, showBack = true }: Props) {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const site = siteName?.trim();
@@ -66,9 +68,16 @@ export function MfcHeader({ title = 'Make Food Count', siteName, onSitePress, sh
             <Ionicons name="arrow-back" size={normalize(24)} color={palette.white} />
           </Pressable>
           ) : null}
-          <AppText variant="bodyBold" color={palette.white} style={styles.title} numberOfLines={1} accessibilityRole="header">
-            {title}
-          </AppText>
+          <View style={styles.titleBlock}>
+            <AppText variant="bodyBold" color={palette.white} style={styles.title} numberOfLines={1} accessibilityRole="header">
+              {title}
+            </AppText>
+            {subtitle ? (
+              <AppText variant="bodySmall" color="rgba(255,255,255,0.82)" style={styles.subtitle} numberOfLines={1}>
+                {subtitle}
+              </AppText>
+            ) : null}
+          </View>
           {site && onSitePress ? (
             <Pressable
               onPress={onSitePress}
@@ -110,7 +119,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { flex: 1, minWidth: 0, fontFamily: 'Saveful-Bold', fontSize: normalize(17) },
+  titleBlock: { flex: 1, minWidth: 0 },
+  title: { fontFamily: 'Saveful-Bold', fontSize: normalize(17) },
+  subtitle: { fontFamily: 'Saveful-SemiBold', fontSize: normalize(13), marginTop: -1 },
   site: {
     maxWidth: '46%',
     minHeight: 34,

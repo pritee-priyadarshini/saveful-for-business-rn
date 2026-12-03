@@ -38,7 +38,7 @@ function InsightsHome({ navigation }: { navigation: any }) {
   if (hasMfc && !hasConnect) {
     return (
       <View style={styles.mfcRoot}>
-        <MfcHeader title="Food Tracking" showBack={false} />
+        <MfcHeader subtitle="Food Tracking" showBack={false} />
         <FoodImpactScreen />
       </View>
     );

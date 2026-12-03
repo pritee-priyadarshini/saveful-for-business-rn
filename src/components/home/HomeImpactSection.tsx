@@ -8,6 +8,7 @@ import { MFC_ENABLED } from '@/config/features';
 import { useModuleGate } from '@/hooks/useModuleGate';
 import { useDashboardStore } from '@/store/dashboardStore';
 import { useMakeFoodCountStore } from '@/store/makeFoodCountStore';
+import { useMfcInsightsStore } from '@/store/mfcInsightsStore';
 import { palette } from '@/theme/colors';
 import { hp, normalize, wp } from '@/utils/responsive';
 
@@ -148,7 +149,11 @@ export function HomeImpactSection() {
         style={({ pressed }) => [styles.insightsLink, pressed && styles.pressed]}
         onPress={() =>
           mfcActive
-            ? navigation.navigate('MakeFoodCount', { screen: 'MfcFoodImpact' })
+            ? (() => {
+                // "Your impact so far" is all time: open Food Tracking on the same period so the totals match.
+                useMfcInsightsStore.getState().setPreset('all_time');
+                navigation.navigate('MakeFoodCount', { screen: 'MfcFoodImpact' });
+              })()
             : navigation.navigate('Insights')
         }
       >

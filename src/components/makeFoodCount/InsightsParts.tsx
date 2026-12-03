@@ -277,6 +277,39 @@ export function useCategoryLabel(): (key: string, fallback: string) => string {
 }
 
 /** Recovered kg per food category, as a share of everything recovered in scope. */
+/** What was recorded in one source, by food type (Prepared Meals, Bread, …), largest first. */
+export function RecordedByCategory({ rows }: { rows: InsightsCategoryRow[] }) {
+  const labelFor = useCategoryLabel();
+  const visible = rows.filter((row) => row.recordedKg > 0).sort((a, b) => b.recordedKg - a.recordedKg);
+  const total = visible.reduce((sum, row) => sum + row.recordedKg, 0);
+  if (visible.length === 0) return <MutedLine>Nothing recorded in this period yet.</MutedLine>;
+  return (
+    <View style={styles.gap14}>
+      {visible.map((row) => {
+        const label = labelFor(row.category, row.label);
+        const share = formatPercent(row.recordedKg, total);
+        return (
+          <View key={row.category} style={styles.categoryRow} accessible accessibilityLabel={`${label}: ${formatKg(row.recordedKg)} recorded, ${share} of recorded`}>
+            <MfcArt art={resolveMfcArt({ category: row.category })} size={36} />
+            <View style={[styles.flex, styles.gap6]}>
+              <View style={styles.rowBetween}>
+                <AppText variant="bodyBold" numberOfLines={1} style={styles.flex}>
+                  {label}
+                </AppText>
+                <AppText variant="bodySmall" style={tabular}>
+                  {formatKg(row.recordedKg)}
+                  <AppText variant="meta" color={palette.stone}>{` · ${share}`}</AppText>
+                </AppText>
+              </View>
+              <ProgressBar value={row.recordedKg} total={total} color={MFC_IMPACT_COLORS.notRecovered} />
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export function RecoveredByCategory({ rows }: { rows: InsightsCategoryRow[] }) {
   const labelFor = useCategoryLabel();
   const visible = rows.filter((row) => row.recoveredKg > 0).sort((a, b) => b.recoveredKg - a.recoveredKg);

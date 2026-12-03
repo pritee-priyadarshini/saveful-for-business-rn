@@ -73,14 +73,17 @@ export function useMfcSiteOptions(): MfcSiteOption[] {
   }, [sites, authUser]);
 }
 
-/** Header title per screen; the site switcher only belongs to the recording flow. */
-const HEADER_BY_ROUTE: Record<keyof MakeFoodCountStackParamList, { title: string; showSite: boolean }> = {
-  MfcSources: { title: 'Make Food Count', showSite: true },
-  MfcRecord: { title: 'Make Food Count', showSite: true },
-  MfcSummary: { title: 'Make Food Count', showSite: true },
-  MfcFoodImpact: { title: 'Food Tracking', showSite: true },
-  MfcSourceDrilldown: { title: 'Food Tracking', showSite: true },
-  MfcRecentRecords: { title: 'Recent records', showSite: true },
+/**
+ * Every page is headed "Make Food Count"; the page itself (Food Tracking, Recent
+ * records) sits underneath. The recording flow needs no subtitle.
+ */
+const HEADER_BY_ROUTE: Record<keyof MakeFoodCountStackParamList, { subtitle: string | null; showSite: boolean }> = {
+  MfcSources: { subtitle: null, showSite: true },
+  MfcRecord: { subtitle: null, showSite: true },
+  MfcSummary: { subtitle: null, showSite: true },
+  MfcFoodImpact: { subtitle: 'Food Tracking', showSite: true },
+  MfcSourceDrilldown: { subtitle: 'Food Tracking', showSite: true },
+  MfcRecentRecords: { subtitle: 'Recent records', showSite: true },
 };
 
 export function MfcStackHeader({ routeName }: { routeName: string }) {
@@ -103,7 +106,7 @@ export function MfcStackHeader({ routeName }: { routeName: string }) {
   return (
     <>
       <MfcHeader
-        title={config.title}
+        subtitle={config.subtitle}
         siteName={config.showSite ? siteName : null}
         onSitePress={config.showSite && canSwitch ? () => setPickerOpen(true) : undefined}
       />

@@ -6,7 +6,7 @@ import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type 
 import { AppText } from '@/components/AppText';
 import { tabular } from '@/components/consolidated/ui';
 import { formatDisplayDate } from '@/components/ImpactDateFilter';
-import { DestinationList, RecoveredByCategory, RecoverySplit } from '@/components/makeFoodCount/InsightsParts';
+import { DestinationList, RecordedByCategory, RecoveredByCategory, RecoverySplit } from '@/components/makeFoodCount/InsightsParts';
 import { MfcArt, SOURCE_ART } from '@/components/makeFoodCount/MfcArt';
 import { MfcCard, MfcCta, MfcEmpty, MfcNotice, MfcSkeleton } from '@/components/makeFoodCount/MfcAppUi';
 import { Screen } from '@/components/Screen';
@@ -117,6 +117,14 @@ export function SourceDrilldownScreen() {
                 <Total label="Not recovered" kg={data.notRecoveredKg} color={palette.eggplant} />
               </View>
               <RecoverySplit recoveredKg={data.recoveredKg} notRecoveredKg={data.notRecoveredKg} />
+            </MfcCard>
+
+            {/* What was recorded, by food type: before what was recovered. */}
+            <MfcCard style={styles.section}>
+              <AppText variant="bodyBold" color={MFC.purple} style={styles.cardTitle} accessibilityRole="header">
+                Recorded food
+              </AppText>
+              <RecordedByCategory rows={data.categories} />
             </MfcCard>
 
             <View style={[styles.stack, layout.isTablet && styles.row, layout.isTablet && styles.top]}>

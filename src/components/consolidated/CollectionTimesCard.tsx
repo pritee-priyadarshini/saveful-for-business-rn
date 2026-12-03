@@ -12,10 +12,12 @@ type Props = {
   timezone?: string | null;
   times: CollectionDashboard['times'];
   status?: string | null;
+  /** Participating sites don't need the charity's pickup time: their job ends at the drop-off. */
+  hidePickup?: boolean;
 };
 
 /** The day's three deadlines, in the venue's timezone. */
-export function CollectionTimesCard({ method, timezone, times, status }: Props) {
+export function CollectionTimesCard({ method, timezone, times, status, hidePickup }: Props) {
   const countdown = status === 'OPEN' ? closesInLabel(times.submissionsCloseAt) : null;
   const internal = method === 'INTERNAL_COLLECTION';
   return (
@@ -36,12 +38,16 @@ export function CollectionTimesCard({ method, timezone, times, status }: Props) 
         value={formatWindowInZone(times.handoverStartAt, times.handoverEndAt, timezone)}
         sub={`${timeFieldLabel('handoverEnd', method)} ${formatInTimezone(times.handoverEndAt, timezone, { day: undefined, month: undefined })}`}
       />
-      <Divider />
-      <InfoRow
-        icon="car-outline"
-        label="Charity pickup window"
-        value={formatWindowInZone(times.pickupStartAt, times.pickupEndAt, timezone)}
-      />
+      {hidePickup ? null : (
+        <>
+          <Divider />
+          <InfoRow
+            icon="car-outline"
+            label="Charity pickup window"
+            value={formatWindowInZone(times.pickupStartAt, times.pickupEndAt, timezone)}
+          />
+        </>
+      )}
       {times.reopenedUntil ? (
         <Pill
           label={`Reopened until ${formatInTimezone(times.reopenedUntil, timezone)}`}
