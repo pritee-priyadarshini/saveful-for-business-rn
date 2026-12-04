@@ -406,7 +406,7 @@ export function CollectionDashboardScreen() {
         ))}
 
         {/* Exceptions and reminders */}
-        {exceptionRows.length || data.sitesWithoutContribution?.length ? (
+        {exceptionRows.length || data.sitesWithoutContribution?.length || nothingSites.length ? (
           <>
             <SectionTitle title="Exceptions and reminders" />
             <GuideTarget id="dashboard.exceptions">
@@ -427,6 +427,15 @@ export function CollectionDashboardScreen() {
                         {data.status === 'OPEN' || data.status === 'SCHEDULED' ? 'Not listed yet' : 'No contribution'}
                       </AppText>
                       {' · '}{data.sitesWithoutContribution.map((site) => site.name).join(', ')}
+                    </AppText>
+                  </View>
+                ) : null}
+                {nothingSites.length ? (
+                  <View style={styles.exceptionRow}>
+                    <Ionicons name="checkmark-circle-outline" size={normalize(16)} color={palette.kale} />
+                    <AppText variant="bodySmall" style={styles.flex}>
+                      <AppText variant="bodySmall" style={styles.strong}>Nothing to give this time</AppText>
+                      {' · '}{nothingSites.join(', ')}
                     </AppText>
                   </View>
                 ) : null}

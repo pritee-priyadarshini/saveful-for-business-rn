@@ -17,13 +17,13 @@ import { hp, normalize, wp } from '@/utils/responsive';
 /**
  * Home for a participating site (not running the collection): the next shared
  * collection it can list food for, so a newly scheduled one is seen straight away.
- * Opens the collection, where "List food" is one tap.
+ * Opens List food for that collection.
  */
 export function ConsolidatedListPromptCard({ style }: { style?: ViewStyle }) {
   const navigation = useNavigation<any>();
   const authUser = useAuthStore((state) => state.authUser);
   const { runs, loading } = useRunsConsolidatedCollections();
-  const [next, setNext] = useState<OpenCollection | null>(null);
+  const [next, setNext] = useState<(OpenCollection & { siteId: number }) | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -34,7 +34,14 @@ export function ConsolidatedListPromptCard({ style }: { style?: ViewStyle }) {
       const siteIds = profileSiteIds(authUser);
       if (!siteIds.length) return undefined;
       let cancelled = false;
-      Promise.all(siteIds.map((id) => consolidatedService.getOpenCollectionsForSite(id).catch(() => [] as OpenCollection[])))
+      Promise.all(
+        siteIds.map((id) =>
+          consolidatedService
+            .getOpenCollectionsForSite(id)
+            .then((items) => items.map((item) => ({ ...item, siteId: id })))
+            .catch(() => [] as (OpenCollection & { siteId: number })[]),
+        ),
+      )
         .then((rows) => {
           if (cancelled) return;
           // Still to answer, before its deadline; the soonest first.
@@ -54,7 +61,17 @@ export function ConsolidatedListPromptCard({ style }: { style?: ViewStyle }) {
 
   return (
     <Pressable
-      onPress={() => navigation.navigate('CollectionDashboard', { collectionId: next.id })}
+      // Straight to List food for this collection (the same screen the collection's "List food" opens).
+      onPress={() =>
+        navigation.navigate('Tabs', {
+          screen: 'Listings',
+          params: {
+            screen: 'CreateListing',
+            params: { consolidatedCollectionId: next.id, consolidatedSiteId: next.siteId },
+            initial: false,
+          },
+        })
+      }
       style={({ pressed }) => [styles.card, style, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel={`Shared collection, ${next.groupName}. List your food`}

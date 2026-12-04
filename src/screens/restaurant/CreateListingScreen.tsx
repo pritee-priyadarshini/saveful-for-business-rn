@@ -1481,7 +1481,9 @@ export function CreateListingScreen({ navigation, route }: any) {
           disabled={submitting}
         >
           <AppText variant="bodyBold" color={palette.white}>
-            {step === 3 ? (submitting ? 'CREATING...' : 'CREATE CHARITY LISTING') : 'CONTINUE'}
+            {step === 3 ? (submitting
+              ? isConsolidated ? 'CONFIRMING...' : 'CREATING...'
+              : isConsolidated ? 'CONFIRM SURPLUS' : 'CREATE CHARITY LISTING') : 'CONTINUE'}
           </AppText>
           {!submitting ? (
             <Ionicons name="arrow-forward" size={normalize(18)} color={palette.white} />
