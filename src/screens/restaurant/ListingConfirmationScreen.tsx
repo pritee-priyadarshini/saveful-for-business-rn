@@ -209,11 +209,14 @@ export function ListingConfirmationScreen({ navigation, route }: any) {
                 size="default"
               />
             ) : null}
-            <Pressable style={styles.primaryBtn} onPress={() => navigation.navigate('Surplus')}>
-              <AppText variant="caption" style={styles.primaryText}>
-                + List More Surplus
-              </AppText>
-            </Pressable>
+            {/* A shared collection takes one listing per site: keep it simple, no "list more". */}
+            {consolidated ? null : (
+              <Pressable style={styles.primaryBtn} onPress={() => navigation.navigate('Surplus')}>
+                <AppText variant="caption" style={styles.primaryText}>
+                  + List More Surplus
+                </AppText>
+              </Pressable>
+            )}
 
             <Pressable style={styles.primaryBtn} onPress={() => navigation.navigate('RestaurantListings')}>
               <AppText variant="caption" style={styles.primaryText}>

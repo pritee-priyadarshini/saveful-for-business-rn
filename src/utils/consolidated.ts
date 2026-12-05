@@ -123,6 +123,9 @@ export function handoverInstruction(collection: {
   }
   const deadline = formatTimeInZone(collection.handoverEndAt, collection.timezone);
   const where = collection.point?.name || 'the collection point';
+  // The whole drop-off window when it is known, e.g. "between 11:00 am – 12:00 pm".
+  const opens = collection.handoverStartAt ? formatTimeInZone(collection.handoverStartAt, collection.timezone) : '';
+  if (opens && deadline) return `Please drop off your food at ${where} between ${opens} – ${deadline}.`;
   return `Please drop off your food at ${where} by ${deadline}.`;
 }
 

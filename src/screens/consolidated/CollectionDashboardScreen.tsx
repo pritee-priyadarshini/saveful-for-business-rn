@@ -118,6 +118,27 @@ export function CollectionDashboardScreen() {
   const myContribution = data.contributions.find(
     (row) => row.site.id === mySiteId && !['WITHDRAWN', 'NO_CONTRIBUTION'].includes(row.status),
   );
+  // The site already told the organiser it has nothing this time (it can still list instead).
+  const saidNothing = data.contributions.some(
+    (row) => row.site.id === mySiteId && row.status === 'NO_CONTRIBUTION' && row.submittedBy,
+  );
+  // "Nothing to give this time" is only taken before the listing deadline.
+  const canSayNothing = !myContribution && !saidNothing && mySiteId != null && ['SCHEDULED', 'OPEN'].includes(data.status);
+  const declareNothing = () =>
+    showConfirmAlert({
+      title: 'Nothing to give this time?',
+      message: `We'll let the organiser know. You can still list food for this collection until ${formatTimeInZone(data.times.submissionsCloseAt, data.timezone)}.`,
+      confirmLabel: 'Nothing this time',
+      cancelLabel: 'Cancel',
+      onConfirm: async () => {
+        try {
+          await consolidatedService.declareNoContribution(data.id, Number(mySiteId));
+          await load();
+        } catch (error) {
+          showErrorAlert(error, 'Could not update');
+        }
+      },
+    });
   // Before the deadline; after it, until pickup, the food goes to the manager as a late request.
   const canListFood = ['SCHEDULED', 'OPEN', 'SUBMISSIONS_CLOSED', 'PUBLISHED', 'CLAIMED'].includes(data.status);
   const listFood = () =>
@@ -534,7 +555,17 @@ export function CollectionDashboardScreen() {
                 }
               />
             ) : canListFood ? (
-              <Button label="List food" icon="add-circle-outline" onPress={listFood} />
+              <>
+                {saidNothing ? (
+                  <AppText variant="bodySmall" color={palette.stone}>
+                    You told the organiser you have nothing to give this time.
+                  </AppText>
+                ) : null}
+                <Button label={saidNothing ? 'List food instead' : 'List food'} icon="add-circle-outline" onPress={listFood} />
+                {canSayNothing ? (
+                  <Button label="Nothing to give this time" variant="secondary" icon="close-circle-outline" onPress={declareNothing} />
+                ) : null}
+              </>
             ) : (
               <AppText variant="bodySmall" color={palette.stone}>Listing for this collection has closed.</AppText>
             )}
