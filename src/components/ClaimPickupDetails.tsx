@@ -1,9 +1,11 @@
 import React from 'react';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, ImageSourcePropType, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '@/components/AppText';
+import { ALLERGEN_ICON, NO_REHEAT_ICON, REHEAT_ICON, storageIcon } from '@/constants/listingConditionIcons';
 import { palette } from '@/theme/colors';
+import type { FoodHandlingDetails } from '@/utils/receiverFeed';
 import { hp, normalize, wp } from '@/utils/responsive';
 
 export type ClaimPickupDetailsData = {
@@ -14,6 +16,8 @@ export type ClaimPickupDetailsData = {
   contactName?: string | null;
   contactPhone?: string | null;
   notes?: string | null;
+  /** Use by, storage, reheating and allergens, from the listing. */
+  handling?: FoodHandlingDetails | null;
 };
 
 type Props = {
@@ -53,16 +57,23 @@ async function messagePhone(phone: string) {
 
 function DetailLine({
   icon,
+  image,
   label,
   value,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof Ionicons.glyphMap;
+  /** The listing form's own picture, used instead of `icon` for storage, reheating and allergens. */
+  image?: ImageSourcePropType;
   label: string;
   value: string;
 }) {
   return (
     <View style={styles.row}>
-      <Ionicons name={icon} size={normalize(16)} color={palette.kale} />
+      {image ? (
+        <Image source={image} style={styles.icon} resizeMode="contain" />
+      ) : (
+        <Ionicons name={icon ?? 'information-circle-outline'} size={normalize(16)} color={palette.kale} />
+      )}
       <View style={styles.copy}>
         <AppText variant="caption" color={palette.stone}>
           {label}
@@ -81,8 +92,9 @@ export function ClaimPickupDetails({ details }: Props) {
   const contactName = String(details.contactName || '').trim();
   const contactPhone = String(details.contactPhone || '').trim();
   const notes = String(details.notes || '').trim();
+  const handling = details.handling;
 
-  if (!address && !windowLabel && !contactName && !contactPhone && !notes) {
+  if (!address && !windowLabel && !contactName && !contactPhone && !notes && !handling) {
     return null;
   }
 
@@ -162,6 +174,30 @@ export function ClaimPickupDetails({ details }: Props) {
       ) : null}
 
       {notes ? <DetailLine icon="document-text-outline" label="Collection notes" value={notes} /> : null}
+
+      {handling ? (
+        <>
+          <AppText variant="bodyBold" style={[styles.heading, styles.subheading]}>
+            Food handling
+          </AppText>
+          {handling.useBy ? <DetailLine icon="calendar-outline" label="Use by date" value={handling.useBy} /> : null}
+          <DetailLine
+            image={storageIcon(handling.storage[0])}
+            label="Storage requirements"
+            value={handling.storage.length ? handling.storage.join(', ') : 'None specified'}
+          />
+          <DetailLine
+            image={handling.needsReheating ? REHEAT_ICON : NO_REHEAT_ICON}
+            label="Needs reheating"
+            value={handling.needsReheating ? 'Yes' : 'No'}
+          />
+          <DetailLine
+            image={ALLERGEN_ICON}
+            label="Allergens"
+            value={handling.allergens.length ? handling.allergens.join(', ') : 'None listed'}
+          />
+        </>
+      ) : null}
     </View>
   );
 }
@@ -175,6 +211,13 @@ const styles = StyleSheet.create({
   },
   heading: {
     textTransform: 'none',
+  },
+  subheading: {
+    marginTop: hp(0.6),
+  },
+  icon: {
+    width: normalize(16),
+    height: normalize(16),
   },
   row: {
     flexDirection: 'row',

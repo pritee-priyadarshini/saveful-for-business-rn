@@ -204,6 +204,7 @@ export function SelfPickupClaimsSection({
                     contactName: detailsClaim.contactName,
                     contactPhone: detailsClaim.contactPhone,
                     notes: detailsClaim.collectionNotes,
+                    handling: detailsClaim.handling,
                   }}
                 />
 

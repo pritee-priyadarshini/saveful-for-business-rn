@@ -209,7 +209,7 @@ export default function CreateSiteScreen() {
 
   const renderFieldError = (key: FieldKey) =>
     fieldErrors[key] ? (
-      <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+      <AppText variant="error" color={palette.danger} style={styles.inlineError}>
         {fieldErrors[key]}
       </AppText>
     ) : null;
@@ -857,7 +857,7 @@ export default function CreateSiteScreen() {
                   )}
 
                   {formError ? (
-                    <AppText variant="caption" color={palette.danger} style={styles.formError}>
+                    <AppText variant="error" color={palette.danger} style={styles.formError}>
                       {formError}
                     </AppText>
                   ) : null}
@@ -948,7 +948,7 @@ export default function CreateSiteScreen() {
                 )}
 
                 {formError ? (
-                  <AppText variant="caption" color={palette.danger} style={styles.formError}>
+                  <AppText variant="error" color={palette.danger} style={styles.formError}>
                     {formError}
                   </AppText>
                 ) : null}

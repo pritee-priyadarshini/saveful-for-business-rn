@@ -156,7 +156,21 @@ export function toListingIconKey(iconKey: string | null | undefined, category?: 
     case 'dairy':
       return 'dairy';
     case 'bakery':
+    case 'bread':
       return 'bread';
+    case 'bakedGoods':
+      return 'bakedGoods';
+    case 'salads':
+      return 'salads';
+    case 'snacks':
+      return 'snacks';
+    case 'drinks':
+      return 'drinks';
+    case 'seafood':
+    case 'fish':
+    case 'shellfish':
+    case 'seafoodOther':
+      return 'seafood';
     case 'meal':
       return 'preparedMeals';
     default:

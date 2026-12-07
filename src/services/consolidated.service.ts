@@ -522,7 +522,7 @@ function describeChange(payload: Record<string, unknown> | null): string {
     const kg = items.reduce((sum, item) => sum + (Number(item.totalQtyKg) || 0), 0);
     parts.push(`Food: ${items.map((item) => `${str(item.name)} ${num(item.totalQtyKg)} kg`).join(', ')} (total ${Math.round(kg * 100) / 100} kg)`);
   }
-  if (payload.bestBefore) parts.push('Best-before date');
+  if (payload.bestBefore) parts.push('Use by date');
   if (['needsRefrigeration', 'needsAmbient', 'needsFreezer', 'needsHot', 'needsReheating'].some((key) => key in payload)) {
     parts.push('Storage');
   }

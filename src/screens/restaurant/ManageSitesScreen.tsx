@@ -430,7 +430,7 @@ export default function ManageSitesScreen() {
         <View style={r.isTablet ? { width: r.width, alignSelf: 'center' as const } : undefined}>
           <HeroHeader
             source={require('../../../assets/placeholder/kale-header.png')}
-            height={r.isTablet ? adaptive.heroHeight : hp(14)}
+            height={r.isTablet ? adaptive.heroHeight : hp(18)}
             style={[{ marginBottom: hp(1.2) }, adaptive.heroBleed]}
           >
             <View style={[styles.heroContent, adaptive.heroContent]}>
@@ -851,8 +851,8 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: wp(5),
     justifyContent: 'flex-end',
-    paddingBottom: hp(1.6),
-    gap: hp(0.8),
+    paddingBottom: hp(3),
+    gap: hp(1.2),
   },
   heroTopRow: {
     flexDirection: 'row',

@@ -574,7 +574,8 @@ export default function CharityPickupScreen({ navigation }: any) {
                       .join(' · '),
                     contactName: selectedPickup.contactName,
                     contactPhone: selectedPickup.restaurantPhone,
-                    notes: selectedPickup.instructions,
+                    notes: selectedPickup.collectionNotes,
+                    handling: selectedPickup.handling,
                   }}
                 />
 

@@ -216,7 +216,7 @@ export function ClaimConfirmModal({
                   to notify online drivers for this site.
                 </AppText>
                 {!!error && (
-                  <AppText variant="caption" style={styles.errorText}>
+                  <AppText variant="error" style={styles.errorText}>
                     {error}
                   </AppText>
                 )}
@@ -314,7 +314,7 @@ export function ClaimConfirmModal({
                 </View>
 
                 {!!error && (
-                  <AppText variant="caption" style={styles.errorText}>
+                  <AppText variant="error" style={styles.errorText}>
                     {error}
                   </AppText>
                 )}

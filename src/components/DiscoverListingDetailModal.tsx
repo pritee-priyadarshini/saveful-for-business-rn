@@ -177,7 +177,7 @@ export function DiscoverListingDetailModal({
             />
             <DetailRow
               icon="calendar-outline"
-              label="Best before"
+              label="Use by date"
               value={formatListingDateTime(data.bestBefore)}
             />
             <DetailRow

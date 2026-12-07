@@ -1,7 +1,6 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useFocusEffect, useNavigation, type NavigationProp, type ParamListBase } from '@react-navigation/native';
 
 import { AppText } from '@/components/AppText';
@@ -9,7 +8,6 @@ import {
   MfcCta,
   MfcEmpty,
   MfcNotice,
-
   MfcSkeleton,
 } from '@/components/makeFoodCount/MfcAppUi';
 import { Screen } from '@/components/Screen';
@@ -25,19 +23,42 @@ import { normalize, useResponsiveLayout } from '@/utils/responsive';
 
 const PAGE_SIZE = 20;
 
-function formatRecordedAt(value: string): string {
+function sourcesLabel(record: FoodRecord): string {
+  return record.sources.map((source) => MFC_SOURCE_LABELS[source]).join(', ');
+}
+
+/** "Today", "Yesterday", "4 Dec", or "4 Dec 2025" outside this year. */
+function dayLabel(date: Date): string {
+  const today = new Date();
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(today) - startOf(date)) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }),
+  });
+}
+
+/** When a draft was started: "Today, 10:42 am". */
+function startedAtLabel(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return `${dayLabel(date)}, ${time}`;
 }
 
-function recordSubtitle(record: FoodRecord): string {
-  const parts = [formatRecordedAt(record.recordedAt)];
-  if (record.sources.length) parts.push(record.sources.map((source) => MFC_SOURCE_LABELS[source]).join(', '));
-  return parts.filter(Boolean).join(' · ');
+/** The day a saved record was recorded: "3 Dec". */
+function savedOnLabel(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : dayLabel(date);
 }
 
-/** Records for the current site. Tap opens a draft for editing, or a saved record on its Summary. */
+/**
+ * Records for the current site, unfinished drafts first. A draft has Continue and Delete;
+ * a saved record opens on its Summary. Drafts aren't in any totals until they're saved.
+ */
 export function RecentRecordsScreen() {
   const layout = useResponsiveLayout();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
@@ -87,56 +108,66 @@ export function RecentRecordsScreen() {
     }
   };
 
+  const [openingId, setOpeningId] = useState<number | null>(null);
+
   const open = (record: FoodRecord) =>
     withLock(async () => {
       setError(null);
-      // Opening a record replaces the open draft, so make sure the server has the draft first.
-      const synced = await useMakeFoodCountStore.getState().flushNow();
-      if (!synced) {
-        const draft = useMakeFoodCountStore.getState();
-        if (draft.writeBlocked === 'unpaid') {
-          // It can still be saved once Make Food Count is on the plan — keep it.
-          setError(draft.lastError);
-          return;
-        } else if (draft.writeBlocked) {
-          // The server will never take that draft from this account (not allowed, or it's gone),
-          // so it must not block opening anything else. It stays on the server as it was.
-          draft.clearDraft();
-        } else if (draft.syncStatus === 'offline') {
-          setError("Your current draft hasn't synced yet. Try again once you're back online.");
-          return;
-        } else {
-          setError(draft.lastError ?? "Your current draft couldn't be saved. Open it to check it, then try again.");
-          return;
-        }
+      setOpeningId(record.id);
+      try {
+        await openRecord(record);
+      } finally {
+        setOpeningId(null);
       }
-      const detail = await useMakeFoodCountStore.getState().loadRecord(record.id);
-      if (!detail) {
-        setError(useMakeFoodCountStore.getState().lastError ?? "We couldn't open that record. Please try again.");
+    });
+
+  const openRecord = async (record: FoodRecord) => {
+    // Opening a record replaces the open draft, so make sure the server has the draft first.
+    const synced = await useMakeFoodCountStore.getState().flushNow();
+    if (!synced) {
+      const draft = useMakeFoodCountStore.getState();
+      if (draft.writeBlocked === 'unpaid') {
+        // It can still be saved once Make Food Count is on the plan — keep it.
+        setError(draft.lastError);
+        return;
+      } else if (draft.writeBlocked) {
+        // The server will never take that draft from this account (not allowed, or it's gone),
+        // so it must not block opening anything else. It stays on the server as it was.
+        draft.clearDraft();
+      } else if (draft.syncStatus === 'offline') {
+        setError("Your current draft hasn't synced yet. Try again once you're back online.");
+        return;
+      } else {
+        setError(draft.lastError ?? "Your current draft couldn't be saved. Open it to check it, then try again.");
         return;
       }
-      // Drafts continue recording; finished records open read-only (no "what next?" again).
-      if (detail.record.status === 'DRAFT') navigation.navigate('MfcRecord');
-      else navigation.navigate('MfcSummary', { mode: 'view' });
-    });
+    }
+    const detail = await useMakeFoodCountStore.getState().loadRecord(record.id);
+    if (!detail) {
+      setError(useMakeFoodCountStore.getState().lastError ?? "We couldn't open that record. Please try again.");
+      return;
+    }
+    // Drafts continue recording; finished records open read-only (no "what next?" again).
+    if (detail.record.status === 'DRAFT') navigation.navigate('MfcRecord');
+    else navigation.navigate('MfcSummary', { mode: 'view' });
+  };
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   /** Ask first; deleting a draft cannot be undone. */
-  const confirmDelete = (record: FoodRecord, onCancel?: () => void) => {
+  const confirmDelete = (record: FoodRecord) => {
     // The app's own confirm modal (same as everywhere else), in its destructive style.
     showConfirmAlert({
       title: 'Delete this draft?',
-      message: `${formatKg(record.totals?.totalKg ?? 0)} recorded on ${formatRecordedAt(record.recordedAt)}. This can't be undone.`,
+      message: `${formatKg(record.totals?.totalKg ?? 0)} so far, started ${startedAtLabel(record.recordedAt)}. This can't be undone.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep draft',
       destructive: true,
-      onConfirm: () => deleteDraft(record, onCancel),
-      onCancel,
+      onConfirm: () => void deleteDraft(record),
     });
   };
 
-  const deleteDraft = async (record: FoodRecord, onFail?: () => void) => {
+  const deleteDraft = async (record: FoodRecord) => {
     setError(null);
     setDeletingId(record.id);
     try {
@@ -160,10 +191,15 @@ export function RecentRecordsScreen() {
             ? "Deleting drafts needs the latest server update. Please try again after it's deployed."
             : info.message,
       );
-      onFail?.();
     } finally {
       setDeletingId(null);
     }
+  };
+
+  const drafts = records.filter((record) => record.status === 'DRAFT');
+  const saved = records.filter((record) => record.status !== 'DRAFT');
+  const openRow = (record: FoodRecord) => {
+    if (!submitting) void open(record);
   };
 
   return (
@@ -174,10 +210,6 @@ export function RecentRecordsScreen() {
           { paddingHorizontal: layout.pagePadH, maxWidth: layout.contentMaxWidth, paddingTop: layout.space(16, 20), paddingBottom: layout.space(32, 40) },
         ]}
       >
-        <AppText variant="body1" color={MFC.muted}>
-          Open a record to review it or keep editing. Swipe a draft left, or press and hold it, to delete it.
-        </AppText>
-
         {error ? <MfcNotice tone="danger" title={error} /> : null}
 
         {loading && records.length === 0 ? (
@@ -192,170 +224,209 @@ export function RecentRecordsScreen() {
             body="Records you save or start will show up here."
           />
         ) : (
-          <View style={styles.list}>
-            {records.map((record) => (
-              <RecordRow
-                key={record.id}
-                record={record}
-                deleting={deletingId === record.id}
-                onOpen={() => {
-                  if (!submitting) void open(record);
-                }}
-                onDelete={(reset) => confirmDelete(record, reset)}
-              />
-            ))}
+          <>
+            {drafts.length > 0 ? (
+              <View style={styles.section}>
+                <View>
+                  <AppText variant="bodyBold" color={MFC.ink} style={styles.sectionTitle} accessibilityRole="header">
+                    Unfinished drafts
+                  </AppText>
+                  <AppText variant="meta" color={DRAFT_NOTE} style={styles.sectionNote}>
+                    Not counted in your totals until you save them
+                  </AppText>
+                </View>
+                {drafts.map((record) => (
+                  <DraftCard
+                    key={record.id}
+                    record={record}
+                    opening={openingId === record.id}
+                    deleting={deletingId === record.id}
+                    disabled={submitting || deletingId != null}
+                    onContinue={() => openRow(record)}
+                    onDelete={() => confirmDelete(record)}
+                  />
+                ))}
+              </View>
+            ) : null}
+
+            {saved.length > 0 ? (
+              <View style={styles.section}>
+                <AppText variant="bodyBold" color={MFC.ink} style={styles.sectionTitle} accessibilityRole="header">
+                  Saved records
+                </AppText>
+                {saved.map((record) => (
+                  <SavedRow
+                    key={record.id}
+                    record={record}
+                    opening={openingId === record.id}
+                    onOpen={() => openRow(record)}
+                  />
+                ))}
+              </View>
+            ) : null}
+
             {nextCursor ? (
               <MfcCta label="Load more" variant="secondary" loading={loadingMore} onPress={() => void loadMore()} />
             ) : null}
-          </View>
+          </>
         )}
       </View>
     </Screen>
   );
 }
 
-// ─── Row: swipe left (drafts) for Delete, or press and hold ─────────────────
+const DRAFT_NOTE = '#94500A';
 
-const DELETE_WIDTH = 88;
+// ─── Draft: amount so far, who started it, Continue / Delete ────────────────
 
-function RecordRow({
+function DraftCard({
   record,
+  opening,
   deleting,
-  onOpen,
+  disabled,
+  onContinue,
   onDelete,
 }: {
   record: FoodRecord;
+  opening: boolean;
   deleting: boolean;
-  onOpen: () => void;
-  /** `reset` closes the swipe again if the user cancels. */
-  onDelete: (reset: () => void) => void;
+  disabled: boolean;
+  onContinue: () => void;
+  onDelete: () => void;
 }) {
-  const swipe = useRef<SwipeableMethods | null>(null);
-  const draft = record.status === 'DRAFT';
   const totalKg = record.totals?.totalKg ?? 0;
-  const reset = () => swipe.current?.close();
+  const sources = sourcesLabel(record);
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardTop}>
+        <AppText variant="bodyBold" color={MFC.ink} style={styles.flex} numberOfLines={1}>
+          {`${formatKg(totalKg)} so far`}
+        </AppText>
+        <AppText variant="meta" color={MFC.muted}>
+          {startedAtLabel(record.recordedAt)}
+        </AppText>
+      </View>
+      {sources ? (
+        <AppText variant="meta" color={MFC.muted} numberOfLines={2}>
+          {sources}
+        </AppText>
+      ) : null}
+      {record.createdByName ? (
+        <AppText variant="meta" color={MFC.muted} numberOfLines={1}>
+          {`Started by ${record.createdByName}`}
+        </AppText>
+      ) : null}
+      <View style={styles.actions}>
+        <MfcCta
+          label="Continue"
+          compact
+          loading={opening}
+          disabled={disabled && !opening}
+          onPress={onContinue}
+          style={styles.flex}
+          accessibilityLabel={`Continue the ${formatKg(totalKg)} draft`}
+        />
+        <Pressable
+          onPress={onDelete}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={`Delete the ${formatKg(totalKg)} draft`}
+          style={({ pressed }) => [styles.deleteBtn, pressed && styles.pressed, disabled && !deleting && styles.dimmed]}
+        >
+          {deleting ? (
+            <ActivityIndicator color={MFC.ink} />
+          ) : (
+            <AppText variant="bodyBold" color={MFC.ink}>
+              Delete
+            </AppText>
+          )}
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
-  const row = (
+// ─── Saved: amount, sources, day; opens the read-only summary ───────────────
+
+function SavedRow({ record, opening, onOpen }: { record: FoodRecord; opening: boolean; onOpen: () => void }) {
+  const totalKg = record.totals?.totalKg ?? 0;
+  const sources = sourcesLabel(record);
+  const day = savedOnLabel(record.recordedAt);
+  return (
     <Pressable
       onPress={onOpen}
-      onLongPress={
-        draft
-          ? () => onDelete(reset)
-          : undefined
-      }
-      delayLongPress={450}
       accessibilityRole="button"
-      accessibilityLabel={`${formatKg(totalKg)} recorded, ${recordSubtitle(record)}, ${draft ? 'draft' : 'saved'}`}
-      accessibilityHint={draft ? 'Opens the draft. Press and hold to delete it.' : 'Opens the record summary.'}
-      accessibilityActions={draft ? [{ name: 'delete', label: 'Delete draft' }] : undefined}
-      onAccessibilityAction={(event) => {
-        if (event.nativeEvent.actionName === 'delete') onDelete(reset);
-      }}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      accessibilityLabel={`${formatKg(totalKg)}, ${sources}, saved ${day}`}
+      accessibilityHint="Opens the record summary."
+      style={({ pressed }) => [styles.card, styles.savedRow, pressed && styles.pressed]}
     >
-      <View style={styles.rowIcon}>
-        <Ionicons name={draft ? 'create-outline' : 'document-text-outline'} size={normalize(20)} color={MFC.purple} />
-      </View>
       <View style={styles.flex}>
-        <AppText variant="bodyBold" color={MFC.purple} numberOfLines={1}>
-          {`${formatKg(totalKg)} recorded`}
-        </AppText>
-        <AppText variant="meta" color={MFC.muted} numberOfLines={2}>
-          {recordSubtitle(record)}
-        </AppText>
-        <View style={[styles.pill, draft ? styles.pillDraft : styles.pillSaved]}>
-          <View style={[styles.pillDot, { backgroundColor: draft ? '#E8932B' : '#2E9E5B' }]} />
-          <AppText variant="meta" color={draft ? '#94500A' : MFC.greenText} style={styles.pillText}>
-            {draft ? 'Draft · tap to continue' : 'Saved'}
+        <View style={styles.cardTop}>
+          <AppText variant="bodyBold" color={MFC.ink} style={styles.flex} numberOfLines={1}>
+            {formatKg(totalKg)}
+          </AppText>
+          <AppText variant="meta" color={MFC.muted}>
+            {day}
           </AppText>
         </View>
+        {sources ? (
+          <AppText variant="meta" color={MFC.muted} numberOfLines={2}>
+            {sources}
+          </AppText>
+        ) : null}
       </View>
-      {deleting ? (
+      {opening ? (
         <ActivityIndicator color={MFC.purple} />
       ) : (
         <Ionicons name="chevron-forward" size={normalize(16)} color={MFC.purple} />
       )}
     </Pressable>
   );
-
-  if (!draft) return row;
-
-  return (
-    <Swipeable
-      ref={swipe}
-      friction={2}
-      rightThreshold={DELETE_WIDTH / 2}
-      overshootRight={false}
-      containerStyle={styles.swipeContainer}
-      renderRightActions={() => (
-        <Pressable
-          onPress={() => onDelete(reset)}
-          accessibilityRole="button"
-          accessibilityLabel="Delete draft"
-          style={({ pressed }) => [styles.deleteAction, pressed && styles.pressed]}
-        >
-          <Ionicons name="trash-outline" size={normalize(22)} color="#FFFFFF" />
-          <AppText variant="meta" color="#FFFFFF" style={styles.deleteText}>
-            Delete
-          </AppText>
-        </Pressable>
-      )}
-    >
-      {row}
-    </Swipeable>
-  );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.88 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+  dimmed: { opacity: 0.5 },
+  page: {
+    width: '100%',
+    alignSelf: 'center',
+    gap: normalize(20),
+  },
+  section: { gap: normalize(10) },
+  sectionTitle: { fontSize: normalize(17), lineHeight: normalize(22) },
+  sectionNote: { fontFamily: 'Saveful-SemiBold', marginTop: 2 },
+  card: {
+    gap: normalize(3),
     padding: normalize(14),
     backgroundColor: MFC.white,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: MFC.panelBorder,
   },
-  rowIcon: {
-    width: normalize(40),
-    height: normalize(40),
-    borderRadius: 10,
-    backgroundColor: MFC.lilac,
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: normalize(8),
+    marginTop: normalize(10),
+  },
+  deleteBtn: {
+    minWidth: normalize(84),
+    paddingHorizontal: normalize(16),
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#C9C2D1',
+    backgroundColor: MFC.white,
   },
-  swipeContainer: { borderRadius: 14 },
-  pill: {
-    alignSelf: 'flex-start',
+  savedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    marginTop: 6,
+    gap: 12,
   },
-  pillDraft: { backgroundColor: '#FFF4E5' },
-  pillSaved: { backgroundColor: MFC.doneBg },
-  pillDot: { width: 6, height: 6, borderRadius: 3 },
-  pillText: { fontFamily: 'Saveful-SemiBold', fontSize: normalize(13) },
-  deleteAction: {
-    width: DELETE_WIDTH,
-    marginLeft: 8,
-    borderRadius: 14,
-    backgroundColor: '#D93A2B',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  deleteText: { fontFamily: 'Saveful-Bold' },
-  page: {
-    width: '100%',
-    alignSelf: 'center',
-    gap: normalize(12),
-  },
-  list: { gap: normalize(10) },
 });

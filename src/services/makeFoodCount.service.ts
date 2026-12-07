@@ -194,6 +194,7 @@ export function normalizeRecord(value: unknown): FoodRecord {
     siteId: num(record.siteId ?? site.id),
     siteName: strOrNull(record.siteName ?? site.name ?? site.locationName ?? site.organisationName),
     createdById: numOrNull(record.createdById),
+    createdByName: strOrNull(record.createdByName),
     recordedAt: str(record.recordedAt ?? record.createdAt),
     status: (str(record.status, 'DRAFT').toUpperCase() === 'SAVED' ? 'SAVED' : 'DRAFT') as FoodRecordStatus,
     sources: sourcesOf(record.sources),

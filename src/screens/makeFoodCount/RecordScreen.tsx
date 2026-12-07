@@ -100,6 +100,8 @@ export function RecordScreen() {
 
   const [taxonomyLoading, setTaxonomyLoading] = useState(taxonomy == null);
   const [busy, setBusy] = useState(false);
+  // Set when the last source is reached with nothing entered anywhere: an all-zero record isn't saved.
+  const [emptyRecord, setEmptyRecord] = useState(false);
   /** What the user has typed, by clientKey. Keeps "5." and invalid text on screen while the store holds the last valid number. */
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -273,6 +275,11 @@ export function RecordScreen() {
     }
     if (!isLast) {
       changeSource(sources[index + 1]);
+      return;
+    }
+    // One source left at 0 is fine (nothing of that kind today); every source at 0 is not a record.
+    if (totals.totalKg <= 0) {
+      setEmptyRecord(true);
       return;
     }
     setBusy(true);
@@ -559,6 +566,9 @@ export function RecordScreen() {
 
         {current === 'OVERPRODUCTION' ? <MfcNotice tone="tint" title={MFC_OVERPRODUCTION_NOTICE} /> : null}
         {hasErrors ? <MfcNotice tone="danger" title="Fix the highlighted quantities to continue" /> : null}
+        {emptyRecord && totals.totalKg <= 0 ? (
+          <MfcNotice tone="danger" title="Enter at least one quantity to continue" />
+        ) : null}
       </View>
     </Screen>
   );

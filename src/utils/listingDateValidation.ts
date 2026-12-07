@@ -25,7 +25,7 @@ function minuteMs(date: Date): number {
 }
 
 export const BEST_BEFORE_BEFORE_PICKUP_END_MESSAGE =
-  'Best before time must be at or after the pickup end time, otherwise the listing expires before it can be collected.';
+  'Use by time must be at or after the pickup end time, otherwise the listing expires before it can be collected.';
 
 export function getListingFoodItemsError(totalQty: number): string | undefined {
   if (totalQty <= 0) {
@@ -43,7 +43,7 @@ export function getListingDateErrors(
   const errors: ListingDateFieldErrors = {};
 
   if (!bestBefore) {
-    errors.bestBefore = 'Please select a best before date.';
+    errors.bestBefore = 'Please select a use by date.';
   }
   if (!pickupFrom) {
     errors.pickupFrom = 'Please select a pickup start time.';
@@ -58,10 +58,10 @@ export function getListingDateErrors(
 
   if (bestBefore) {
     if (pickupFrom && !isOnOrBeforeBestBeforeDay(pickupFrom, bestBefore)) {
-      errors.pickupFrom = 'Pickup start must be on or before the best before date.';
+      errors.pickupFrom = 'Pickup start must be on or before the use by date.';
     }
     if (pickupTo && !isOnOrBeforeBestBeforeDay(pickupTo, bestBefore)) {
-      errors.pickupTo = 'Pickup end must be on or before the best before date.';
+      errors.pickupTo = 'Pickup end must be on or before the use by date.';
     } else if (pickupTo && minuteMs(bestBefore) < minuteMs(pickupTo)) {
       // The backend expires a listing at the earlier of best-before and pickup end.
       errors.bestBefore = BEST_BEFORE_BEFORE_PICKUP_END_MESSAGE;

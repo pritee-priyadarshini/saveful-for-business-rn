@@ -91,6 +91,8 @@ export type FoodRecord = {
   siteId: number;
   siteName: string | null;
   createdById: number | null;
+  /** "First Last" of whoever started it, on list rows. */
+  createdByName: string | null;
   recordedAt: string;
   status: FoodRecordStatus;
   sources: FoodSource[];

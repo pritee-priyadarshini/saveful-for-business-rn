@@ -15,6 +15,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { takePhoto } from '@/utils/pickSquareImage';
 
+import { ListingStepper } from '@/components/listing/ListingStepper';
+import { ALLERGEN_ICON, NO_REHEAT_ICON, REHEAT_ICON, storageIcon } from '@/constants/listingConditionIcons';
 import { AppText } from '../../components/AppText';
 import { ListingPhotoGallery } from '../../components/ListingPhotoGallery';
 import { Screen } from '../../components/Screen';
@@ -106,7 +108,7 @@ const reheatingOptions: ReadonlyArray<{ label: 'Yes' | 'No' | 'Not sure'; icon?:
 ];
 
 const formatDate = (date: Date | null) => {
-  if (!date) return 'Select best before date';
+  if (!date) return 'Select use by date';
   return date.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
@@ -121,7 +123,7 @@ const formatTime = (date: Date | null) => {
 };
 
 const formatBestBeforeSummary = (date: Date | null, hasTime: boolean) => {
-  if (!date) return 'Select best before date';
+  if (!date) return 'Select use by date';
   const dateLabel = formatDate(date);
   if (!hasTime) return dateLabel;
   return `${dateLabel} · ${formatTime(date)}`;
@@ -526,41 +528,7 @@ function EditPeopleListingForm({
             Update your surplus details below
           </AppText>
 
-          <View style={peopleStyles.stepperRow}>
-            {stepMeta.map((entry, index) => {
-              const isActive = step === entry.id;
-              const isDone = step > entry.id;
-
-              return (
-                <React.Fragment key={entry.id}>
-                  <Pressable
-                    onPress={() => (entry.id <= step ? setStep(entry.id) : undefined)}
-                    style={[peopleStyles.stepDot, (isActive || isDone) && peopleStyles.stepDotActive]}
-                  >
-                    <AppText
-                      variant="bodyBold"
-                      color={isActive || isDone ? palette.white : palette.stone}
-                      style={peopleStyles.stepDotText}
-                    >
-                      {entry.id}
-                    </AppText>
-                  </Pressable>
-
-                  {index < stepMeta.length - 1 ? (
-                    <View style={[peopleStyles.stepLine, step > entry.id && peopleStyles.stepLineActive]} />
-                  ) : null}
-                </React.Fragment>
-              );
-            })}
-          </View>
-
-          <View style={peopleStyles.stepTitlesRow}>
-            {stepMeta.map((entry) => (
-              <AppText key={entry.id} variant="bodyBold" color={palette.black} style={peopleStyles.stepLabel}>
-                {entry.title}
-              </AppText>
-            ))}
-          </View>
+          <ListingStepper steps={stepMeta} current={step} onSelect={setStep} accent={palette.kale} />
         </View>
 
         {step === 1 ? (
@@ -613,7 +581,7 @@ function EditPeopleListingForm({
                 </AppText>
               </View>
               <AppText variant="caption" color={palette.stone} style={peopleStyles.helperText}>
-                ESTIMATE TOTAL WEIGHT OF SURPLUS FOOD
+                ESTIMATED TOTAL WEIGHT OF SURPLUS FOOD
               </AppText>
             </View>
 
@@ -704,7 +672,7 @@ function EditPeopleListingForm({
             </View>
 
             <AppText variant="h8" color={palette.black} style={peopleStyles.fieldLabel}>
-              FOOD BEST BEFORE
+              USE BY DATE
             </AppText>
             <View style={peopleStyles.windowRow}>
               <Pressable style={peopleStyles.windowBox} onPress={() => openDatePicker('bestBefore')}>
@@ -978,7 +946,7 @@ function EditPeopleListingForm({
               <View style={peopleStyles.summaryInfoRow}>
                 <Ionicons name="calendar-outline" size={normalize(18)} color={palette.kale} />
                 <AppText variant="bodyBold" color={palette.midgray} style={peopleStyles.summaryInfoText}>
-                  Best Before - {formatBestBeforeSummary(bestBeforeDate, bestBeforeTimeSet)}
+                  Use by date - {formatBestBeforeSummary(bestBeforeDate, bestBeforeTimeSet)}
                 </AppText>
               </View>
 
@@ -990,21 +958,25 @@ function EditPeopleListingForm({
               </View>
 
               <View style={peopleStyles.summaryInfoRow}>
-                <Ionicons name="snow-outline" size={normalize(18)} color={palette.kale} />
+                <Image source={storageIcon(storage)} style={peopleStyles.summaryInfoIcon} resizeMode="contain" />
                 <AppText variant="bodyBold" color={palette.midgray} style={peopleStyles.summaryInfoText}>
                   {storage}
                 </AppText>
               </View>
 
               <View style={peopleStyles.summaryInfoRow}>
-                <Ionicons name="flame-outline" size={normalize(18)} color={palette.kale} />
+                <Image
+                  source={reheating === 'No' ? NO_REHEAT_ICON : REHEAT_ICON}
+                  style={peopleStyles.summaryInfoIcon}
+                  resizeMode="contain"
+                />
                 <AppText variant="bodyBold" color={palette.midgray} style={peopleStyles.summaryInfoText}>
                   Reheating - {reheating}
                 </AppText>
               </View>
 
               <View style={peopleStyles.summaryInfoRow}>
-                <Ionicons name="alert-circle-outline" size={normalize(18)} color={palette.kale} />
+                <Image source={ALLERGEN_ICON} style={peopleStyles.summaryInfoIcon} resizeMode="contain" />
                 <AppText variant="bodyBold" color={palette.midgray} style={peopleStyles.summaryInfoText}>
                   Allergens - {hasSelectedAllergens ? selectedAllergens.join(', ') : 'None selected'}
                 </AppText>
@@ -1432,46 +1404,7 @@ function EditFarmListingForm({
             Update your surplus details below
           </AppText>
 
-          {/* STEPPER */}
-          <View style={farmStyles.stepperRow}>
-            {stepMeta.map((entry, index) => {
-              const isActive = step === entry.id;
-              const isDone = step > entry.id;
-              return (
-                <React.Fragment key={entry.id}>
-                  <Pressable
-                    onPress={() => (entry.id <= step ? setStep(entry.id) : undefined)}
-                    style={[farmStyles.stepDot, (isActive || isDone) && farmStyles.stepDotActive]}
-                  >
-                    <AppText
-                      variant="bodyBold"
-                      color={isActive || isDone ? palette.white : palette.stone}
-                      style={farmStyles.stepDotText}
-                    >
-                      {entry.id}
-                    </AppText>
-                  </Pressable>
-
-                  {index < stepMeta.length - 1 ? (
-                    <View style={[farmStyles.stepLine, step > entry.id && farmStyles.stepLineActive]} />
-                  ) : null}
-                </React.Fragment>
-              );
-            })}
-          </View>
-
-          <View style={farmStyles.stepTitlesRow}>
-            {stepMeta.map((entry) => (
-              <AppText
-                key={entry.id}
-                variant="bodyBold"
-                color={palette.black}
-                style={farmStyles.stepLabel}
-              >
-                {entry.title}
-              </AppText>
-            ))}
-          </View>
+          <ListingStepper steps={stepMeta} current={step} onSelect={setStep} accent={FARM_ACCENT} />
         </View>
 
         {step === 1 ? (
@@ -1522,7 +1455,7 @@ function EditFarmListingForm({
                 <AppText variant="h2" color={palette.black}>{totalQuantity} KG</AppText>
               </View>
               <AppText variant="caption" color={palette.stone} style={farmStyles.helperText}>
-                ESTIMATE TOTAL WEIGHT OF SURPLUS FOOD
+                ESTIMATED TOTAL WEIGHT OF SURPLUS FOOD
               </AppText>
             </View>
 
@@ -1606,7 +1539,7 @@ function EditFarmListingForm({
 
             {/* Best before */}
             <AppText variant="h8" color={palette.black} style={farmStyles.fieldLabel}>
-              FOOD BEST BEFORE
+              USE BY DATE
             </AppText>
             <Pressable style={farmStyles.selectorRow} onPress={() => openDatePicker('bestBefore')}>
               <Ionicons name="calendar-outline" size={normalize(20)} color={FARM_ACCENT} />
@@ -1827,7 +1760,7 @@ function EditFarmListingForm({
               <View style={farmStyles.summaryInfoRow}>
                 <Ionicons name="calendar-outline" size={normalize(18)} color={FARM_ACCENT} />
                 <AppText variant="bodyBold" color={palette.midgray} style={farmStyles.summaryInfoText}>
-                  Best Before - {formatDate(bestBeforeDate)}
+                  Use by date - {formatDate(bestBeforeDate)}
                 </AppText>
               </View>
 
@@ -2108,6 +2041,8 @@ const peopleStyles = StyleSheet.create({
   peopleIcon: {
     width: wp(20),
     height: hp(10),
+    // Sits up in the back/logo row (between the two buttons) so the form starts higher.
+    marginTop: -normalize(28),
   },
   topTitle: {
     textAlign: 'center',
@@ -2116,50 +2051,6 @@ const peopleStyles = StyleSheet.create({
   topSubtitle: {
     marginTop: hp(0.2),
     textAlign: 'center',
-  },
-  stepperRow: {
-    marginTop: hp(1.1),
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  stepDot: {
-    width: wp(7.2),
-    height: wp(7.2),
-    borderRadius: wp(3.6),
-    borderWidth: normalize(2),
-    borderColor: '#8D8D8D',
-    backgroundColor: palette.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepDotActive: {
-    backgroundColor: palette.kale,
-    borderColor: palette.kale,
-  },
-  stepDotText: {
-    fontSize: normalize(12),
-    lineHeight: normalize(13),
-  },
-  stepLine: {
-    width: wp(17.5),
-    height: normalize(3),
-    borderRadius: normalize(2),
-    backgroundColor: '#8D8D8D',
-  },
-  stepLineActive: {
-    backgroundColor: palette.kale,
-  },
-  stepTitlesRow: {
-    marginTop: hp(0.5),
-    flexDirection: 'row',
-    width: '100%',
-    justifyContent: 'space-between',
-  },
-  stepLabel: {
-    textAlign: 'center',
-    width: '32%',
-    fontSize: normalize(12),
-    lineHeight: normalize(13),
   },
   stepWrap: {
     marginTop: hp(1.2),
@@ -2501,6 +2392,11 @@ const peopleStyles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: wp(2.2),
   },
+  summaryInfoIcon: {
+    width: normalize(18),
+    height: normalize(18),
+    marginTop: normalize(1),
+  },
   summaryInfoText: {
     flex: 1,
     textTransform: 'none',
@@ -2625,7 +2521,8 @@ const farmStyles = StyleSheet.create({
   topIcon: {
     width: wp(30),
     height: hp(12),
-    marginTop: -hp(2),
+    // Sits up in the back/logo row (between the two buttons) so the form starts higher.
+    marginTop: -normalize(34),
     marginBottom: -hp(1.5),
   },
   topTitle: {
@@ -2635,50 +2532,6 @@ const farmStyles = StyleSheet.create({
   topSubtitle: {
     marginTop: hp(0.2),
     textAlign: 'center',
-  },
-  stepperRow: {
-    marginTop: hp(1.1),
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  stepDot: {
-    width: wp(7.2),
-    height: wp(7.2),
-    borderRadius: wp(3.6),
-    borderWidth: normalize(2),
-    borderColor: '#8D8D8D',
-    backgroundColor: palette.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepDotActive: {
-    backgroundColor: FARM_ACCENT,
-    borderColor: FARM_ACCENT,
-  },
-  stepDotText: {
-    fontSize: normalize(12),
-    lineHeight: normalize(13),
-  },
-  stepLine: {
-    width: wp(23.2),
-    height: normalize(3),
-    borderRadius: normalize(2),
-    backgroundColor: '#8D8D8D',
-  },
-  stepLineActive: {
-    backgroundColor: FARM_ACCENT,
-  },
-  stepTitlesRow: {
-    marginTop: hp(0.5),
-    flexDirection: 'row',
-    width: '100%',
-    justifyContent: 'space-between',
-  },
-  stepLabel: {
-    textAlign: 'center',
-    width: '32%',
-    fontSize: normalize(12),
-    lineHeight: normalize(13),
   },
   stepWrap: {
     marginTop: hp(1.2),

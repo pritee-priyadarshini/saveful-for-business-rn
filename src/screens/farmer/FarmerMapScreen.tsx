@@ -677,7 +677,7 @@ export function FarmerMapScreen({ navigation }: any) {
 
           <View style={styles.infoCell}>
             <AppText variant="caption" style={styles.infoLabel}>
-              Best before
+              Use by date
             </AppText>
             <AppText variant="bodySmall" style={styles.infoValue}>
               {item.bestBeforeLabel}
@@ -743,7 +743,7 @@ export function FarmerMapScreen({ navigation }: any) {
     <View>
       <HeroHeader
         source={require('../../../assets/placeholder/kale-header.png')}
-        height={r.isTablet ? adaptive.heroHeight : hp(14)}
+        height={r.isTablet ? adaptive.heroHeight : hp(18)}
         style={r.isTablet ? adaptive.heroBleed : undefined}
       >
         <View style={styles.heroContent}>

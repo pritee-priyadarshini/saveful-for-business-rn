@@ -173,7 +173,7 @@ export function ReservedListingScreen({ route }: any) {
             </AppText>
             <View style={styles.card}>
               <Fact label="Pickup window" value={windowLabel} />
-              <Fact label="Best before" value={formatListingDateTime(listing.bestBefore)} />
+              <Fact label="Use by date" value={formatListingDateTime(listing.bestBefore)} />
               {address ? <Fact label="Pickup address" value={address} /> : null}
               {listing.needsReheating ? <Fact label="Reheating" value="Needs reheating" /> : null}
               {allergens.length ? <Fact label="Allergens" value={allergens.join(', ')} /> : null}

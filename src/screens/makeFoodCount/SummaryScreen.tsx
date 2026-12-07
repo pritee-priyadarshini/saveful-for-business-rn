@@ -281,8 +281,8 @@ export function SummaryScreen() {
                   icon="document-text-outline"
                   tone="plain"
                   title="Save record without listing"
-                  detail="Keep a record only"
-                  enabled={!submitting}
+                  detail={table.total.totalKg > 0 ? 'Keep a record only' : 'Enter a quantity first'}
+                  enabled={table.total.totalKg > 0 && !submitting}
                   loading={busyKind === 'SAVE'}
                   onPress={() => void saveWithoutListing()}
                   wide={layout.isTablet}

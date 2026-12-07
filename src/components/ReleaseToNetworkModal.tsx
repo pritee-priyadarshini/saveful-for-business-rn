@@ -228,7 +228,7 @@ export function ReleaseToNetworkModal({ target, submitting, onClose, onConfirm }
                 <AppText variant="h6" style={styles.title}>Change the pickup window?</AppText>
                 <AppText variant="bodySmall" color={palette.stone} style={styles.copy}>
                   Nearby charities will see this listing. Keep the current window, or set a new one
-                  and a best before so it does not expire too soon.
+                  and a use by date so it does not expire too soon.
                 </AppText>
                 <Pressable
                   style={[styles.releaseBtn, submitting && styles.releaseBtnDisabled]}
@@ -254,7 +254,7 @@ export function ReleaseToNetworkModal({ target, submitting, onClose, onConfirm }
               <>
                 <AppText variant="h6">New public times</AppText>
                 <AppText variant="bodySmall" color={palette.stone} style={styles.copy}>
-                  Pickup must finish on or before the best before. If pickup ends later, best before
+                  Pickup must finish on or before the use by date. If pickup ends later, the use by date
                   moves with it so the listing stays live.
                 </AppText>
 
@@ -277,7 +277,7 @@ export function ReleaseToNetworkModal({ target, submitting, onClose, onConfirm }
                 </View>
 
                 <AppText variant="h8" color={palette.black} style={[styles.fieldLabel, { marginTop: hp(1.2) }]}>
-                  BEST BEFORE
+                  USE BY DATE
                 </AppText>
                 <View style={styles.windowRow}>
                   <Pressable style={styles.windowBox} onPress={() => openDatePicker('bestBefore')}>
@@ -294,7 +294,7 @@ export function ReleaseToNetworkModal({ target, submitting, onClose, onConfirm }
                   </Pressable>
                 </View>
                 {error ? (
-                  <AppText variant="caption" color={palette.danger} style={styles.error}>
+                  <AppText variant="error" color={palette.danger} style={styles.error}>
                     {error}
                   </AppText>
                 ) : null}

@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
 import {
+  BackHandler,
   Image,
   Linking,
   Modal,
@@ -14,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { takePhoto } from '@/utils/pickSquareImage';
 
+import { ListingStepper } from '@/components/listing/ListingStepper';
 import { AppText } from '../../components/AppText';
 import { Screen } from '../../components/Screen';
 import { useAppContext } from '../../store/AppContext';
@@ -130,7 +134,7 @@ const CONTAMINANT_OPTIONS = [
 ];
 
 const formatDate = (date: Date | null) => {
-  if (!date) return 'Select best before date';
+  if (!date) return 'Select use by date';
   return date.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
@@ -169,6 +173,9 @@ const buildMfcItems = (mfc: MfcListingRouteParams): FarmItem[] => {
 };
 
 export function CreateFarmListingScreen({ navigation, route }: any) {
+  // The tab screens underneath set a light status bar for their green headers; this form's
+  // top is pale, so it shows dark icons while it is on screen and hands back on blur.
+  const isFocused = useIsFocused();
   // Make Food Count: only set when the Summary opened this screen with a prefilled record.
   // (No "Intended reuse" chips exist on this screen, so nothing to hide - C2 holds for both flows.)
   const mfc: MfcListingRouteParams | undefined = route?.params?.mfc;
@@ -249,8 +256,25 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
   const handleBack = () => {
     if (step === 3) { setStep(2); return; }
     if (step === 2) { setStep(1); return; }
+    // Opened from Make Food Count: back returns to its summary, not the Listings tab underneath.
+    if (mfc) {
+      navigateToMfcSummary(navigation);
+      return;
+    }
     navigation.goBack();
   };
+
+  // Android's back button follows the same path as the header arrow.
+  useFocusEffect(
+    React.useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        handleBack();
+        return true;
+      });
+      return () => sub.remove();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [step, mfc]),
+  );
 
   const handleRelistAgain = () => {
     if (!previousListing) return;
@@ -542,6 +566,7 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
 
   return (
     <>
+    {isFocused && <StatusBar style="dark" />}
     <Screen
       backgroundColor={FARM_BG}
       scrollable
@@ -580,46 +605,7 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
             List food not suitable for humans
           </AppText>
 
-          {/* STEPPER */}
-          <View style={styles.stepperRow}>
-            {stepMeta.map((entry, index) => {
-              const isActive = step === entry.id;
-              const isDone = step > entry.id;
-              return (
-                <React.Fragment key={entry.id}>
-                  <Pressable
-                    onPress={() => (entry.id <= step ? setStep(entry.id) : undefined)}
-                    style={[styles.stepDot, adaptive.stepDot, (isActive || isDone) && styles.stepDotActive]}
-                  >
-                    <AppText
-                      variant="bodyBold"
-                      color={isActive || isDone ? palette.white : palette.stone}
-                      style={styles.stepDotText}
-                    >
-                      {entry.id}
-                    </AppText>
-                  </Pressable>
-
-                  {index < stepMeta.length - 1 ? (
-                    <View style={[styles.stepLine, adaptive.stepLine, step > entry.id && styles.stepLineActive]} />
-                  ) : null}
-                </React.Fragment>
-              );
-            })}
-          </View>
-
-          <View style={styles.stepTitlesRow}>
-            {stepMeta.map((entry) => (
-              <AppText
-                key={entry.id}
-                variant="bodyBold"
-                color={palette.black}
-                style={styles.stepLabel}
-              >
-                {entry.title}
-              </AppText>
-            ))}
-          </View>
+          <ListingStepper steps={stepMeta} current={step} onSelect={setStep} accent={FARM_ACCENT} />
         </View>
 
         {/* Not for Make Food Count food: "list again" would replace the carried-forward lines and unlink them. */}
@@ -700,11 +686,11 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
                 <AppText variant="h2" color={palette.black}>{totalQuantity} KG</AppText>
               </View>
               <AppText variant="caption" color={palette.stone} style={styles.helperText}>
-                ESTIMATE TOTAL WEIGHT OF SURPLUS FOOD
+                ESTIMATED TOTAL WEIGHT OF SURPLUS FOOD
               </AppText>
             </View>
             {stepErrors.foodItems ? (
-              <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+              <AppText variant="error" color={palette.danger} style={styles.inlineError}>
                 {stepErrors.foodItems}
               </AppText>
             ) : null}
@@ -790,14 +776,14 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
               </View>
             </View>
             {stepErrors.location ? (
-              <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+              <AppText variant="error" color={palette.danger} style={styles.inlineError}>
                 {stepErrors.location}
               </AppText>
             ) : null}
 
             {/* Best before */}
             <AppText variant="h8" color={palette.black} style={styles.fieldLabel}>
-              FOOD BEST BEFORE
+              USE BY DATE
             </AppText>
             <Pressable style={styles.selectorRow} onPress={() => openDatePicker('bestBefore')}>
               <Ionicons name="calendar-outline" size={normalize(20)} color={FARM_ACCENT} />
@@ -806,7 +792,7 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
               </AppText>
             </Pressable>
             {stepErrors.bestBefore ? (
-              <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+              <AppText variant="error" color={palette.danger} style={styles.inlineError}>
                 {stepErrors.bestBefore}
               </AppText>
             ) : null}
@@ -830,12 +816,12 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
               </Pressable>
             </View>
             {stepErrors.pickupFrom ? (
-              <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+              <AppText variant="error" color={palette.danger} style={styles.inlineError}>
                 {stepErrors.pickupFrom}
               </AppText>
             ) : null}
             {stepErrors.pickupTo ? (
-              <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+              <AppText variant="error" color={palette.danger} style={styles.inlineError}>
                 {stepErrors.pickupTo}
               </AppText>
             ) : null}
@@ -1035,7 +1021,7 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
               <View style={styles.summaryInfoRow}>
                 <Ionicons name="calendar-outline" size={normalize(18)} color={FARM_ACCENT} />
                 <AppText variant="bodyBold" color={palette.midgray} style={styles.summaryInfoText}>
-                  Best Before - {formatDate(bestBeforeDate)}
+                  Use by date - {formatDate(bestBeforeDate)}
                 </AppText>
               </View>
 
@@ -1101,7 +1087,7 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
               </AppText>
             </Pressable>
             {stepErrors.confirmedSafe ? (
-              <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+              <AppText variant="error" color={palette.danger} style={styles.inlineError}>
                 {stepErrors.confirmedSafe}
               </AppText>
             ) : null}
@@ -1257,7 +1243,8 @@ const styles = StyleSheet.create({
   topIcon: {
     width: wp(30),
     height: hp(12),
-    marginTop: -hp(2),
+    // Sits up in the back/logo row (between the two buttons) so the form starts higher.
+    marginTop: -normalize(34),
     marginBottom: -hp(1.5),
   },
   topTitle: {
@@ -1267,50 +1254,6 @@ const styles = StyleSheet.create({
   topSubtitle: {
     marginTop: hp(0.2),
     textAlign: 'center',
-  },
-  stepperRow: {
-    marginTop: hp(1.1),
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  stepDot: {
-    width: wp(7.2),
-    height: wp(7.2),
-    borderRadius: wp(3.6),
-    borderWidth: normalize(2),
-    borderColor: '#8D8D8D',
-    backgroundColor: palette.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepDotActive: {
-    backgroundColor: FARM_ACCENT,
-    borderColor: FARM_ACCENT,
-  },
-  stepDotText: {
-    fontSize: normalize(12),
-    lineHeight: normalize(13),
-  },
-  stepLine: {
-    width: wp(23.2),
-    height: normalize(3),
-    borderRadius: normalize(2),
-    backgroundColor: '#8D8D8D',
-  },
-  stepLineActive: {
-    backgroundColor: FARM_ACCENT,
-  },
-  stepTitlesRow: {
-    marginTop: hp(0.5),
-    flexDirection: 'row',
-    width: '100%',
-    justifyContent: 'space-between',
-  },
-  stepLabel: {
-    textAlign: 'center',
-    width: '32%',
-    fontSize: normalize(12),
-    lineHeight: normalize(13),
   },
   stepWrap: {
     marginTop: hp(1.2),

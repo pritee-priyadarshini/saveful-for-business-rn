@@ -269,7 +269,7 @@ export function FarmerHomeScreen() {
 
         <View style={styles.infoCell}>
           <AppText variant="caption" style={styles.infoLabel}>
-            Best before
+            Use by date
           </AppText>
           <AppText variant="bodySmall" style={styles.infoValue}>
             {item.bestBeforeLabel}
@@ -383,7 +383,7 @@ export function FarmerHomeScreen() {
     <View>
       <HeroHeader
         source={HERO_BG}
-        height={hp(15)}
+        height={hp(18)}
       >
         <View style={styles.heroContent}>
           <View style={styles.heroTopRow}>

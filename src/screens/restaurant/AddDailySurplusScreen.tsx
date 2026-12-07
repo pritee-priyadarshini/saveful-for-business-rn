@@ -307,11 +307,11 @@ export function AddDailySurplusScreen({ route }: any) {
               </AppText>
             </View>
             <AppText variant="caption" color={palette.stone} style={styles.helperText}>
-              ESTIMATE TOTAL WEIGHT OF SURPLUS FOOD
+              ESTIMATED TOTAL WEIGHT OF SURPLUS FOOD
             </AppText>
           </View>
           {errors.foodItems ? (
-            <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+            <AppText variant="error" color={palette.danger} style={styles.inlineError}>
               {errors.foodItems}
             </AppText>
           ) : null}
@@ -415,7 +415,7 @@ export function AddDailySurplusScreen({ route }: any) {
             })}
           </View>
           {errors.storage ? (
-            <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+            <AppText variant="error" color={palette.danger} style={styles.inlineError}>
               {errors.storage}
             </AppText>
           ) : null}
@@ -455,7 +455,7 @@ export function AddDailySurplusScreen({ route }: any) {
             })}
           </View>
           {errors.reheating ? (
-            <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+            <AppText variant="error" color={palette.danger} style={styles.inlineError}>
               {errors.reheating}
             </AppText>
           ) : null}
@@ -515,7 +515,7 @@ export function AddDailySurplusScreen({ route }: any) {
             </AppText>
           </Pressable>
           {errors.confirmedSafe ? (
-            <AppText variant="caption" color={palette.danger} style={styles.inlineError}>
+            <AppText variant="error" color={palette.danger} style={styles.inlineError}>
               {errors.confirmedSafe}
             </AppText>
           ) : null}

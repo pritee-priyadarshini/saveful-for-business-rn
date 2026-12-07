@@ -353,7 +353,7 @@ export function CharityUpdatesScreen() {
               <View style={styles.detailRow}>
                 <AppText variant="bodySmall" style={styles.pinIcon}>📍</AppText>
                 <AppText variant="bodySmall" style={styles.detailText} numberOfLines={2}>
-                  {`${item.distance} ${item.city}`.trim()}
+                  {[item.address, item.distance].filter(Boolean).join(' · ')}
                 </AppText>
               </View>
 
@@ -718,6 +718,7 @@ export function CharityUpdatesScreen() {
                     contactName: selectedDetails.contactName,
                     contactPhone: selectedDetails.contactPhone,
                     notes: selectedDetails.collectionNotes,
+                    handling: selectedDetails.handling,
                   }}
                 />
 

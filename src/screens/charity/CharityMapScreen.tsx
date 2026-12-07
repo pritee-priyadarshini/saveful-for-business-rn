@@ -737,7 +737,7 @@ export function CharityMapScreen({ navigation }: any) {
 
           <View style={styles.infoCell}>
             <AppText variant="caption" style={styles.infoLabel}>
-              Best before
+              Use by date
             </AppText>
             <AppText variant="bodySmall" style={styles.infoValue}>
               {item.bestBeforeLabel}
@@ -818,7 +818,7 @@ export function CharityMapScreen({ navigation }: any) {
     <View>
       <HeroHeader
         source={require('../../../assets/placeholder/kale-header.png')}
-        height={hp(14)}
+        height={hp(18)}
       >
         <View style={styles.heroContent}>
           <AppText variant="h5" style={styles.whiteText}>

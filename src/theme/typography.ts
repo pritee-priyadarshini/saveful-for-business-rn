@@ -111,6 +111,12 @@ export const typography = {
     letterSpacing: 1,
     textTransform: 'uppercase' as const,
   },
+  /** Form and inline error messages: a normal sentence, a little larger than caption so it reads. */
+  error: {
+    fontFamily: 'Saveful-SemiBold',
+    fontSize: fs(14),
+    lineHeight: lh(14, 19),
+  },
   /** Secondary sentence-case text: addresses, times, helper copy. (caption is uppercase.) */
   meta: {
     fontFamily: 'Saveful-Regular',

@@ -11,6 +11,27 @@ import {
   formatListingPickupWindow,
 } from '@/utils/dateFormat';
 import { parseStarRating } from '@/utils/rating';
+import { formatListingDateTime } from '@/utils/dateFormat';
+import { storageLabelsOf } from '@/constants/listingConditionIcons';
+
+/** How the food must be handled, from the listing, so the collector knows before they arrive. */
+export type FoodHandlingDetails = {
+  /** Formatted use by date and time, or '' when the listing has none. */
+  useBy: string;
+  /** Fridge / Freezer / Ambient / Hot, as picked on the listing. */
+  storage: string[];
+  needsReheating: boolean;
+  allergens: string[];
+};
+
+function foodHandlingOf(listing: any): FoodHandlingDetails {
+  return {
+    useBy: listing?.bestBefore ? formatListingDateTime(listing.bestBefore) : '',
+    storage: storageLabelsOf(listing ?? {}),
+    needsReheating: Boolean(listing?.needsReheating),
+    allergens: Array.isArray(listing?.allergens) ? listing.allergens.map(String).filter(Boolean) : [],
+  };
+}
 
 export type ReceiverUpdateType = 'new_surplus' | 'pickup' | 'collected' | 'feedback';
 export type ReceiverUpdateSection = 'Today' | 'Previous';
@@ -22,7 +43,8 @@ export type ReceiverUpdateItem = {
   title: string;
   quantityKg: number;
   distance: string;
-  city: string;
+  /** Full pickup address (street, suburb, state, postcode), as the card shows it. */
+  address: string;
   timeLabel: string;
   driverName?: string | null;
   /** Undriven PENDING/CONFIRMED claim — claimant can self-collect. */
@@ -40,6 +62,7 @@ export type ReceiverUpdateItem = {
   contactName?: string | null;
   contactPhone?: string | null;
   collectionNotes?: string | null;
+  handling?: FoodHandlingDetails;
   /** Completed driver delivery exists for this claim. */
   canRateDriver?: boolean;
   /** Claimant already rated the driver. */
@@ -82,6 +105,8 @@ export type ReceiverPickup = {
   pickupDateLabel: string;
   pickupTimeLabel: string;
   instructions: string;
+  collectionNotes?: string | null;
+  handling?: FoodHandlingDetails;
   weightKg: number;
   cardStatus: ReceiverPickupCardStatus;
   /** Undriven PENDING/CONFIRMED claim — claimant can self-collect. */
@@ -167,14 +192,13 @@ function formatPickupDateRangeLabel(from?: string | null, to?: string | null) {
   return formatDayLabel(from || to);
 }
 
-function cityFromAddress(address?: string | null, postcode?: string | null) {
-  if (!address) return postcode || '';
-  const parts = String(address)
-    .split(',')
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (parts.length >= 2) return parts[parts.length - 1];
-  return postcode || parts[0] || '';
+/** The whole pickup address, with the postcode added when the address doesn't already end in it. */
+function fullAddress(address?: string | null, postcode?: string | null) {
+  const text = String(address ?? '').trim();
+  const code = String(postcode ?? '').trim();
+  if (!text) return code;
+  if (!code || text.includes(code)) return text;
+  return `${text} ${code}`;
 }
 
 function formatKg(value: number): number {
@@ -362,6 +386,7 @@ function listingPickupContact(listing: any) {
       listing?.collectionInstructions ||
       site.collectionInstructions ||
       '',
+    handling: foodHandlingOf(listing),
   };
 }
 
@@ -460,7 +485,7 @@ export function mapReceiverUpdates(params: {
       title: listing.businessName,
       quantityKg: formatKg(Number(listing.quantityKg || 0)),
       distance: listing.distance && listing.distance !== '—' ? `${listing.distance} away` : '',
-      city: cityFromAddress(listing.pickupAddress),
+      address: fullAddress(listing.pickupAddress),
       timeLabel: listing.pickupWindow || formatTimeLabel(String(listing.listedAt || ''), String(listing.expiresAt || '')),
       listingId: listing.listingId,
     });
@@ -478,7 +503,7 @@ export function mapReceiverUpdates(params: {
     const quantityKg = claimQuantityKg(claim);
     const address = listing?.pickupAddress || listing?.site?.address || '';
     const distance = '';
-    const city = cityFromAddress(address, listing?.pickupPostcode || listing?.site?.postcode);
+    const fullPickupAddress = fullAddress(address, listing?.pickupPostcode || listing?.site?.postcode);
     const timeLabel = formatTimeLabel(listing?.pickupFromTime, listing?.pickupByTime);
     const pickup = listingPickupContact(listing);
     const collected = isCollectedClaim(claim);
@@ -509,7 +534,7 @@ export function mapReceiverUpdates(params: {
         title,
         quantityKg,
         distance,
-        city,
+        address: fullPickupAddress,
         timeLabel: '',
         claimId: Number(claim.id),
         listingId: Number(listing?.id || claim?.listingId),
@@ -531,7 +556,7 @@ export function mapReceiverUpdates(params: {
       title,
       quantityKg,
       distance,
-      city,
+      address: fullPickupAddress,
       timeLabel,
       driverName: hasActiveDriverPickup(claim)
         ? driverName(claim)
@@ -555,6 +580,7 @@ export function mapReceiverUpdates(params: {
       contactName: pickup.contactName,
       contactPhone: pickup.contactPhone,
       collectionNotes: pickup.collectionNotes,
+      handling: pickup.handling,
       ...itemCheckMeta(claim),
     });
   }
@@ -659,6 +685,8 @@ export function mapReceiverPickups(params: {
             ? ''
             : [formatClock(from), formatClock(to)].filter(Boolean).join(' – '),
         instructions: storageInstructions(listing),
+        collectionNotes: pickup.collectionNotes,
+        handling: pickup.handling,
         weightKg: claimQuantityKg(claim),
         cardStatus,
         canMarkCollected,
@@ -719,6 +747,7 @@ export type SelfPickupClaim = {
   contactName: string;
   contactPhone: string;
   collectionNotes: string;
+  handling: FoodHandlingDetails;
   quantityKg: number;
   timeLabel: string;
   items: ReceiverPickupItem[];
@@ -757,6 +786,7 @@ export function mapSelfPickupClaims(
         contactName: pickup.contactName,
         contactPhone: pickup.contactPhone,
         collectionNotes: pickup.collectionNotes,
+        handling: pickup.handling,
         quantityKg: claimQuantityKg(claim),
         timeLabel: formatTimeLabel(listing?.pickupFromTime, listing?.pickupByTime),
         items: claimItemsToPickupItems(claim),

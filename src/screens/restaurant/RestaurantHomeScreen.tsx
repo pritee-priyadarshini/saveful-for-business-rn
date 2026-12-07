@@ -101,7 +101,7 @@ function buildAdaptiveStyles(r: ResponsiveLayout): AdaptiveStyles {
     skeletonHeadingWrap: {},
     skeletonImpactRow: {},
     skeletonImpactCard: { width: wp(28), height: hp(14) },
-    heroHeight: hp(22),
+    heroHeight: hp(18),
     skeletonBannerHeight: hp(26),
   };
 

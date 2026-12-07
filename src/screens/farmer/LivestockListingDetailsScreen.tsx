@@ -213,7 +213,7 @@ export function LivestockListingDetailsScreen({ route, navigation }: any) {
         />
         <DetailRow
           icon="calendar-outline"
-          label="Best before"
+          label="Use by date"
           value={formatListingDateTime(data?.bestBefore)}
         />
         <DetailRow

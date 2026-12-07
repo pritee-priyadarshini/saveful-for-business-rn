@@ -360,7 +360,7 @@ export function CharityDiscoverScreen() {
 
         <View style={styles.infoCell}>
           <AppText variant="caption" style={styles.infoLabel}>
-            Best before
+            Use by date
           </AppText>
           <AppText variant="bodySmall" style={styles.infoValue}>
             {item.bestBeforeLabel}
@@ -465,7 +465,7 @@ export function CharityDiscoverScreen() {
 
   const Header = () => (
     <View>
-      <HeroHeader source={require('../../../assets/placeholder/kale-header.png')} height={hp(14)}>
+      <HeroHeader source={require('../../../assets/placeholder/kale-header.png')} height={hp(18)}>
         <View style={styles.heroInner}>
           <View style={styles.heroTopRow}>
             <View style={styles.heroCopy}>

@@ -44,7 +44,7 @@ export function OfferToConnectionModal({
             {window || 'This connection’s scheduled window'}
           </AppText>
           <AppText variant="caption" color={palette.midgray} style={styles.note}>
-            The listing will use this window. Best before stays at or after the end of it, so the
+            The listing will use this window. The use by date stays at or after the end of it, so the
             food does not expire before they can collect.
           </AppText>
           <Pressable
