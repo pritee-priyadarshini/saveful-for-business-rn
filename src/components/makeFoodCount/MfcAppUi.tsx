@@ -180,6 +180,7 @@ export function MfcCta({
   loading = false,
   disabled = false,
   compact = false,
+  muted = false,
   style,
   accessibilityLabel,
 }: {
@@ -192,6 +193,8 @@ export function MfcCta({
   loading?: boolean;
   disabled?: boolean;
   compact?: boolean;
+  /** Faded, but still pressable: the action works, it just isn't the expected next step. */
+  muted?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }) {
@@ -209,6 +212,7 @@ export function MfcCta({
         styles.cta,
         compact && styles.ctaCompact,
         { backgroundColor: fill },
+        muted && !inactive && styles.muted,
         pressed && !inactive && styles.pressed,
         style,
       ]}
@@ -459,6 +463,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   strong: { fontFamily: 'Saveful-SemiBold' },
   pressed: { opacity: 0.85 },
+  muted: { opacity: 0.5 },
   card: {
     backgroundColor: MFC.white,
     borderRadius: mfcUi.radius,

@@ -315,6 +315,7 @@ export function RecordScreen() {
   }
 
   const sourceKg = totals.bySource[current];
+  const sourceEmpty = !(sourceKg > 0);
   const hasErrors = sourceErrors(current).length > 0;
 
   const renderEntry = (entry: TaxonomyEntry) => {
@@ -401,11 +402,13 @@ export function RecordScreen() {
   const footer = (
     <MfcFooter>
       <MfcCta label="Back" icon="chevron-back" variant="secondary" onPress={goBack} style={styles.buttonBack} />
+      {/* Faded while nothing is entered: a source can be skipped, a record can't be all zero. */}
       <MfcCta
-        label={isLast ? 'Review food summary' : 'Next food source'}
+        label={isLast ? 'Review food summary' : sourceEmpty ? 'Skip to next source' : 'Next food source'}
         arrow
         onPress={() => void goNext()}
         loading={busy}
+        muted={isLast ? totals.totalKg <= 0 : sourceEmpty}
         style={styles.flex}
       />
     </MfcFooter>
