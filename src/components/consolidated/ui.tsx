@@ -717,7 +717,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepDotDone: { backgroundColor: palette.kale, borderColor: palette.kale },
-  stepDotActive: { borderColor: palette.kale, borderWidth: 5 },
+  // The next step: a hollow ring, so it never reads as done (done steps are filled with a tick).
+  stepDotActive: { borderColor: palette.kale, borderWidth: 2 },
   stepLine: { flex: 1, width: 2, minHeight: normalize(14), backgroundColor: '#E5DFD2', marginVertical: 2 },
   stepLineDone: { backgroundColor: palette.kale },
   stepText: { flex: 1, paddingBottom: normalize(14), gap: 2 },

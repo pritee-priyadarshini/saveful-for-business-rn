@@ -45,6 +45,8 @@ export type RestaurantUpdate = {
   canRateDriver?: boolean;
   driverName?: string | null;
   sharedCollection?: boolean;
+  /** Other sites' claims merged into this shared-collection card (rated together). */
+  extraClaimIds?: number[];
 };
 
 function startOfDay(d: Date) {
@@ -293,7 +295,7 @@ export function mapListingsToRestaurantUpdates(listings: any[]): RestaurantUpdat
     }
   }
 
-  return updates.sort((a, b) => {
+  return mergeSharedCollections(updates).sort((a, b) => {
     if (a.cardType === 'feedback' && b.cardType !== 'feedback') return -1;
     if (b.cardType === 'feedback' && a.cardType !== 'feedback') return 1;
     const aDate = a.collectedDate || a.pickupFrom || '';
@@ -303,4 +305,38 @@ export function mapListingsToRestaurantUpdates(listings: any[]): RestaurantUpdat
     if (bMs !== aMs) return bMs - aMs;
     return b.claimId - a.claimId;
   });
+}
+
+/**
+ * A shared collection gives each contributing site its own claim, each holding only that
+ * site's share, so nothing is counted twice. But a business with several contributing
+ * sites would see one card per site for the same pickup. Cards for the same collection
+ * (same charity, same kind of card, same collection or pickup time) become one card with the
+ * combined weight and items; rating it rates every site's claim.
+ */
+function mergeSharedCollections(updates: RestaurantUpdate[]): RestaurantUpdate[] {
+  const merged: RestaurantUpdate[] = [];
+  const byKey = new Map<string, RestaurantUpdate>();
+  for (const update of updates) {
+    if (!update.sharedCollection) {
+      merged.push(update);
+      continue;
+    }
+    const when = update.collectedDate || update.pickupFrom || '';
+    const key = [update.cardType, update.audience, update.claimerName, when].join('|');
+    const existing = byKey.get(key);
+    if (!existing) {
+      const copy = { ...update, items: [...(update.items || [])], extraClaimIds: [] as number[] };
+      byKey.set(key, copy);
+      merged.push(copy);
+      continue;
+    }
+    existing.quantityKg = Math.round((existing.quantityKg + update.quantityKg) * 100) / 100;
+    existing.items = [...(existing.items || []), ...(update.items || [])];
+    existing.extraClaimIds = [...(existing.extraClaimIds || []), update.claimId];
+    existing.mealsCreated = estimateMealsSaved(existing.quantityKg);
+    existing.co2Avoided = estimateCo2AvoidedKg(existing.quantityKg);
+    existing.needsProviderFeedback = Boolean(existing.needsProviderFeedback || update.needsProviderFeedback);
+  }
+  return merged;
 }

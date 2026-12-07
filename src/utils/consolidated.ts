@@ -16,8 +16,8 @@ export const DECLARATION_FALLBACK = {
     text: 'I confirm that the consolidated listing accurately reflects the food recorded and verified for this collection, and that the participating organisation remains responsible for applicable food safety and handling requirements.',
   },
   CHARITY: {
-    version: 'v1',
-    text: 'I confirm that the quantities and condition of food accepted have been recorded, including rejected or unavailable items, and acknowledge responsibility for the safe handling, transport and use of accepted food following collection, in accordance with applicable requirements.',
+    version: 'v2',
+    text: 'I confirm we have collected this food, and accept responsibility for its safe handling, transport and use from now on, in accordance with applicable requirements.',
   },
 } as const;
 
@@ -85,8 +85,24 @@ export function collectionStatusColors(status?: string | null): { background: st
  *  Dropped off by sites — Awaiting drop off → Dropped off / awaiting verification → Received at central point
  * "Handed over" never means received: only the receiver's check does.
  */
-export function contributionStatusLabel(status?: string | null, method?: HandoverMethod | null): string {
+/**
+ * The collection is over (expired, cancelled or done) and this site's food never left
+ * the site. Its status stays "listed" on the server, so it is worked out here.
+ */
+export function missedHandover(status?: string | null, collectionStatus?: string | null): boolean {
+  return (
+    (status === 'SUBMITTED' || status === 'LATE_PENDING_APPROVAL') &&
+    (collectionStatus === 'EXPIRED' || collectionStatus === 'CANCELLED' || collectionStatus === 'COMPLETED')
+  );
+}
+
+export function contributionStatusLabel(
+  status?: string | null,
+  method?: HandoverMethod | null,
+  collectionStatus?: string | null,
+): string {
   const internal = method === 'INTERNAL_COLLECTION';
+  if (missedHandover(status, collectionStatus)) return internal ? 'Not collected' : 'Not dropped off';
   if (status === 'SUBMITTED') return internal ? 'Awaiting collection' : 'Awaiting drop off';
   if (status === 'HANDED_OVER') {
     return internal ? 'Collected / in transit' : 'Dropped off / awaiting verification';
@@ -97,7 +113,8 @@ export function contributionStatusLabel(status?: string | null, method?: Handove
 }
 
 export function methodLabel(method?: HandoverMethod | null): string {
-  return method === 'INTERNAL_COLLECTION' ? 'Collected from sites' : 'Dropped off by sites';
+  // How the collection works, not a status: present tense.
+  return method === 'INTERNAL_COLLECTION' ? 'Collect from sites' : 'Sites drop off';
 }
 
 export function methodSentence(method?: HandoverMethod | null): string {
@@ -266,6 +283,34 @@ function minutesOf(hhmm: string): number | null {
 }
 
 /** SPEC A6. Returns an error message, or null when the order is valid. */
+/** Minutes the suggested times step back from the charity pickup (editable after). */
+export const SUGGEST_STEP_MINUTES = 30;
+
+function hhmmOf(total: number): string {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, total));
+  return `${String(Math.floor(clamped / 60)).padStart(2, '0')}:${String(clamped % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Work backwards from the charity pickup window: the final drop-off deadline is 30 min
+ * before pickup starts, drop-off opens 30 min before that, and sites list by the time
+ * drop-off opens. `keep` names fields someone set by hand; those are left alone.
+ */
+export function suggestTimesFromPickup(
+  times: ScheduleTimes,
+  keep: ReadonlySet<keyof ScheduleTimes> = new Set(),
+): ScheduleTimes {
+  const pickupStart = minutesOf(times.pickupStart);
+  if (pickupStart == null) return times;
+  const deadline = pickupStart - SUGGEST_STEP_MINUTES;
+  const opens = deadline - SUGGEST_STEP_MINUTES;
+  const next = { ...times };
+  if (!keep.has('handoverEnd')) next.handoverEnd = hhmmOf(deadline);
+  if (!keep.has('handoverStart')) next.handoverStart = hhmmOf(opens);
+  if (!keep.has('submissionsClose')) next.submissionsClose = hhmmOf(opens);
+  return next;
+}
+
 export function validateTimes(times: ScheduleTimes): string | null {
   const submissionsClose = minutesOf(times.submissionsClose);
   const handoverStart = minutesOf(times.handoverStart);

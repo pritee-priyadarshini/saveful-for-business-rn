@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ImpactSiteSelector } from '@/components/ImpactSiteSelector';
 import { AppText } from '@/components/AppText';
 import { HeroHeader } from '@/components/HeroHeader';
 import { Screen } from '@/components/Screen';
@@ -198,23 +199,17 @@ export function ConnectionsScreen({ route }: any) {
           r.isTablet && { width: adaptive.columnWidth, alignSelf: 'center' },
         ]}
       >
+        {/* One dropdown, however many sites: chips wrapped into a ragged block past three or four. */}
         {sites.length > 1 ? (
-          <View style={styles.siteRow}>
-            {sites.map((site) => (
-              <Pressable
-                key={site.id}
-                onPress={() => selectSite(site.id)}
-                style={[styles.siteChip, siteId === site.id && styles.siteChipOn]}
-              >
-                <AppText
-                  variant="caption"
-                  color={siteId === site.id ? palette.white : palette.primary}
-                >
-                  {site.name}
-                </AppText>
-              </Pressable>
-            ))}
-          </View>
+          <ImpactSiteSelector
+            sites={sites}
+            selectedSiteId={siteId}
+            onChange={(id) => {
+              if (id != null) selectSite(id);
+            }}
+            includeAllSites={false}
+            label="Connections for"
+          />
         ) : null}
 
         {dueToday.length ? (
@@ -289,7 +284,8 @@ export function ConnectionsScreen({ route }: any) {
           </View>
           <View style={styles.inviteCopy}>
             <AppText variant="bodyBold">Invite a charity</AppText>
-            <AppText variant="caption" color={palette.stone} numberOfLines={1}>
+            {/* The main benefit: shown in full, never cut off. */}
+            <AppText variant="meta" color={palette.stone}>
               Offer surplus to them first on selected days
             </AppText>
           </View>
@@ -586,15 +582,6 @@ const styles = StyleSheet.create({
     paddingTop: hp(0.6),
     gap: hp(1.3),
   },
-  siteRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  siteChip: {
-    borderWidth: 1,
-    borderColor: palette.primary,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  siteChipOn: { backgroundColor: palette.primary },
   todayBox: {
     backgroundColor: palette.white,
     borderRadius: normalize(20),

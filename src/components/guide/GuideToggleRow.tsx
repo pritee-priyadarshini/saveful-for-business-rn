@@ -24,7 +24,7 @@ export function GuideToggleRow({ style }: { style?: StyleProp<ViewStyle> }) {
       accessibilityHint="Step-by-step walkthroughs of consolidated collections"
     >
       <View style={styles.copy}>
-        <AppText variant="body">Guide me</AppText>
+        <AppText variant="label">Guide me</AppText>
         <AppText variant="meta" color={palette.midgray}>
           {enabled
             ? 'Step-by-step help opens the first time you visit each collection screen.'

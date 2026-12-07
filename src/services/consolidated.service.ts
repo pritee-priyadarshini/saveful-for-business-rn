@@ -1,4 +1,5 @@
 import api from './api';
+import { postFormData } from './multipart';
 import { foodListingService } from './foodListing.service';
 import type {
   AuditEntry,
@@ -32,6 +33,8 @@ import type {
   ReportCollectionRow,
   ReportSummary,
   SchedulePayload,
+  ProblemReason,
+  ReportProblemPayload,
 } from '@/types/consolidated';
 import { DECLARATION_FALLBACK } from '@/utils/consolidated';
 
@@ -1043,6 +1046,7 @@ export const consolidatedService = {
     const listingAllergens = Array.isArray(record.allergens) ? record.allergens.map((entry) => String(entry)) : [];
     const pending = asRecord(record.pendingChange ?? record.pendingMaterialChange);
     const declaration = asRecord(record.declaration);
+    const problem = asRecord(record.problemReport);
     return {
       pointName: str(pointRecord.name ?? record.pointName, 'Pickup'),
       pointAddress: str(pointRecord.address ?? record.address) || null,
@@ -1056,6 +1060,13 @@ export const consolidatedService = {
       pendingChange: pending
         ? { id: num(pending.id), summary: str(pending.summary, 'Your pickup details have changed.') }
         : null,
+      problemReport: problem
+        ? {
+            id: num(problem.id),
+            reason: str(problem.reason, 'OTHER') as ProblemReason,
+            createdAt: str(problem.createdAt),
+          }
+        : null,
       items: asArray(record.items).map((row) => {
         const item = asRecord(row) ?? {};
         return {
@@ -1068,6 +1079,22 @@ export const consolidatedService = {
         };
       }),
     };
+  },
+
+  /** Report a problem with a pickup. Sent as multipart, so photos travel with it. */
+  async reportProblem(claimId: number, payload: ReportProblemPayload) {
+    const form = new FormData();
+    form.append('reason', payload.reason);
+    if (payload.details?.trim()) form.append('details', payload.details.trim());
+    form.append('supportHandles', payload.supportHandles ? 'true' : 'false');
+    payload.photos.slice(0, 3).forEach((uri, index) => {
+      const clean = uri.split('?')[0]?.toLowerCase() ?? '';
+      const type = clean.endsWith('.png') ? 'image/png' : clean.endsWith('.heic') ? 'image/heic' : 'image/jpeg';
+      const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
+      form.append('photos', { uri, name: `problem-photo-${index + 1}.${ext}`, type } as any);
+    });
+    const response = await postFormData(`/consolidated/charity/claims/${claimId}/problem`, form);
+    return unwrapData(response.data) as { reportId: number; supportHandles: boolean; createdAt: string };
   },
 
   async acknowledgeChange(changeId: number) {
@@ -1099,6 +1126,7 @@ export const consolidatedService = {
     });
     return {
       totals: readTotals(totals),
+      collectionCount: record.collectionCount == null ? null : num(record.collectionCount),
       sites: asArray(record.sites ?? record.rows).map((row) => {
         const site = asRecord(row) ?? {};
         return {

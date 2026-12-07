@@ -56,8 +56,8 @@ export function ConsolidatedHomeCard({ style }: { style?: ViewStyle }) {
             {next
               ? `${isToday ? 'Today' : formatDateInZone(next.scheduledDate || next.times.pickupStartAt, next.timezone)} · ${next.point.name} · pickup ${formatTimeInZone(next.times.pickupStartAt, next.timezone)}`
               : canManage
-                ? 'No collections scheduled — tap to schedule one'
-                : 'No collections scheduled yet'}
+                ? 'No upcoming collections · tap to schedule one'
+                : 'No upcoming collections'}
           </AppText>
         </View>
         <Ionicons name="chevron-forward" size={normalize(16)} color={palette.primary} />

@@ -153,7 +153,7 @@ export function ConsolidatedGroupDetailScreen() {
               <AppText variant="bodySmall" color={palette.midgray} style={styles.flex}>
                 {group.nextCollection
                   ? `Next collection ${formatDateInZone(group.nextCollection.scheduledDate.slice(0, 10), group.timezone)}`
-                  : 'No collections scheduled yet'}
+                  : 'No upcoming collections'}
               </AppText>
             </View>
           </Surface>
@@ -203,12 +203,12 @@ export function ConsolidatedGroupDetailScreen() {
 
         {/* Sites */}
         <GuideTarget id="groupDetail.sites" style={styles.section}>
-          <SectionTitle title="Sites" caption="The host site owns the one listing charities see." />
+          <SectionTitle title="Sites" caption={group.hostSite?.name ? `Charities see this as one pickup from ${group.hostSite.name}.` : 'Charities see this as one pickup.'} />
           <Surface style={styles.list}>
             {sites.length === 0 ? <AppText variant="bodySmall" color={palette.stone}>No sites yet.</AppText> : null}
             {sites.map((site, index) => {
               const state = SITE_STATE[stateOf(site)];
-              const host = site.id === group.hostSite.id;
+              const host = site.id === group.hostSite?.id;
               return (
                 <View key={site.id}>
                   {index > 0 ? <Divider style={styles.divider} /> : null}

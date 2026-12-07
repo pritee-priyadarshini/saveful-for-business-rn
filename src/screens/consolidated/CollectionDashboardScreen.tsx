@@ -31,6 +31,7 @@ import { profileSiteIds } from '@/utils/impactSites';
 import { useAuthStore } from '@/store/authStore';
 import type { AuditEntry, ChangeRequest, CollectionDashboard, DashboardContribution } from '@/types/consolidated';
 import { AppDateTimePicker, type DateTimePickerEvent } from '@/components/AppDateTimePicker';
+import { formatPhoneForDisplay, phoneForDialing } from '@/data/countryCodes';
 
 const POLL_STATUSES = ['OPEN', 'SUBMISSIONS_CLOSED', 'PUBLISHED', 'CLAIMED'];
 
@@ -284,7 +285,7 @@ export function CollectionDashboardScreen() {
                   <Stat
                     label={internal ? 'Collected from sites' : 'Dropped off'}
                     value={String(data.counts.handedOver)}
-                    unit={`of ${listed}`}
+                    unit={`of ${listed} listed`}
                     icon={internal ? 'walk-outline' : 'archive-outline'}
                     background={palette.creme3}
                     accent={palette.primary}
@@ -292,7 +293,7 @@ export function CollectionDashboardScreen() {
                   <Stat
                     label="Received at point"
                     value={String(data.counts.received)}
-                    unit={`of ${listed}`}
+                    unit={`of ${listed} listed`}
                     icon="checkmark-done-outline"
                     background={palette.creme3}
                     accent={palette.primary}
@@ -415,6 +416,7 @@ export function CollectionDashboardScreen() {
               contribution={row}
               timezone={data.timezone}
               method={data.method}
+              collectionStatus={data.status}
               canReceive={canReceive && receiptOpen && !['COMPLETED', 'CANCELLED', 'EXCLUDED', 'WITHDRAWN'].includes(row.status)}
               canManage={canManage && ['OPEN', 'SUBMISSIONS_CLOSED'].includes(data.status)}
               onReceipt={() => setReceipt(row)}
@@ -505,9 +507,9 @@ export function CollectionDashboardScreen() {
                 icon="call-outline"
                 label="On-site contact"
                 value={
-                  <Pressable onPress={() => { if (data.contact?.phone) void Linking.openURL(`tel:${data.contact.phone}`); }}>
+                  <Pressable onPress={() => { if (data.contact?.phone) void Linking.openURL(`tel:${phoneForDialing(data.contact.phone)}`); }}>
                     <AppText variant="bodyBold">{data.contact.name}</AppText>
-                    {data.contact.phone ? <AppText variant="bodySmall" color={palette.primary}>{data.contact.phone}</AppText> : null}
+                    {data.contact.phone ? <AppText variant="bodySmall" color={palette.primary}>{formatPhoneForDisplay(data.contact.phone)}</AppText> : null}
                   </Pressable>
                 }
               />

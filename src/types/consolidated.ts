@@ -421,7 +421,21 @@ export type ItemCheckView = {
   timezone?: string | null;
   declaration: Declaration;
   pendingChange?: { id: number; summary: string } | null;
+  /** Open report Saveful support is settling: the collection can't be confirmed until it's resolved. */
+  problemReport?: { id: number; reason: ProblemReason; createdAt: string } | null;
   items: ItemCheckItem[];
+};
+
+/** Why a charity reported a problem with a pickup. */
+export type ProblemReason = 'FOOD_NOT_SUITABLE' | 'FOOD_NOT_THERE' | 'NO_ACCESS' | 'OTHER';
+
+export type ReportProblemPayload = {
+  reason: ProblemReason;
+  details?: string;
+  /** On: Saveful support updates the collection. Off: the charity still confirms it. */
+  supportHandles: boolean;
+  /** Local image URIs, up to 3. */
+  photos: string[];
 };
 
 export type ItemCheckPayload = {
@@ -454,6 +468,8 @@ export type ReportSiteRow = ReportTotals & {
 
 export type ReportSummary = {
   totals: ReportTotals;
+  /** Collections the totals come from (null on older servers). */
+  collectionCount: number | null;
   sites: ReportSiteRow[];
   rejectionReasons: Array<{ reason: string; kg: number | null; count: number | null }>;
   categories: Array<{ category: string; acceptedKg: number }>;

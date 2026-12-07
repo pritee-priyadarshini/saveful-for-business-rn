@@ -8,13 +8,15 @@ import { CollectionStatusBadge } from '@/components/consolidated/CollectionStatu
 import { Divider, IconBubble, Pill, StepTrack, Surface, cc } from '@/components/consolidated/ui';
 import { palette } from '@/theme/colors';
 import type { DashboardContribution, HandoverMethod } from '@/types/consolidated';
-import { exceptionLabel, formatInTimezone, formatKg } from '@/utils/consolidated';
+import { exceptionLabel, formatInTimezone, formatKg, missedHandover } from '@/utils/consolidated';
 import { normalize } from '@/utils/responsive';
 
 type Props = {
   contribution: DashboardContribution;
   timezone?: string | null;
   method?: HandoverMethod | null;
+  /** The collection's status: once it's over, food never handed over shows as not dropped off. */
+  collectionStatus?: string | null;
   canReceive?: boolean;
   canManage?: boolean;
   onReceipt?: () => void;
@@ -23,7 +25,7 @@ type Props = {
 
 const STAGE: Record<string, number> = { SUBMITTED: 1, LATE_PENDING_APPROVAL: 0, HANDED_OVER: 2, RECEIVED: 3, COMPLETED: 3 };
 
-export function ContributionRow({ contribution, timezone, method, canReceive, canManage, onReceipt, onExclude }: Props) {
+export function ContributionRow({ contribution, timezone, method, collectionStatus, canReceive, canManage, onReceipt, onExclude }: Props) {
   const [open, setOpen] = useState(false);
   const internal = method === 'INTERNAL_COLLECTION';
   const verified = contribution.items.reduce((sum, item) => sum + Number(item.verifiedQtyKg ?? 0), 0);
@@ -32,14 +34,15 @@ export function ContributionRow({ contribution, timezone, method, canReceive, ca
   const notReceived = contribution.receipt?.status === 'NOT_RECEIVED';
   const pendingReceipt = canReceive && !received && !notReceived && ['SUBMITTED', 'HANDED_OVER'].includes(contribution.status);
   const stage = STAGE[contribution.status] ?? 0;
+  const missed = missedHandover(contribution.status, collectionStatus);
 
   return (
     <Surface style={styles.card}>
       <Pressable onPress={() => setOpen((value) => !value)} style={styles.header} accessibilityRole="button">
         <IconBubble
-          name={received ? 'checkmark-done' : notReceived ? 'close' : 'storefront-outline'}
-          color={notReceived ? palette.danger : palette.kale}
-          background={notReceived ? cc.dangerBg : cc.tintStrong}
+          name={received ? 'checkmark-done' : notReceived || missed ? 'close' : 'storefront-outline'}
+          color={notReceived || missed ? palette.danger : palette.kale}
+          background={notReceived || missed ? cc.dangerBg : cc.tintStrong}
         />
         <View style={styles.copy}>
           <AppText variant="bodyBold" numberOfLines={1}>{contribution.site.name}</AppText>
@@ -48,7 +51,7 @@ export function ContributionRow({ contribution, timezone, method, canReceive, ca
             {received ? ` · ${formatKg(verified)} kg verified` : ''}
           </AppText>
           <View style={styles.badgeRow}>
-            <CollectionStatusBadge status={contribution.status} kind="contribution" method={method} />
+            <CollectionStatusBadge status={contribution.status} kind="contribution" method={method} collectionStatus={collectionStatus} />
             {(contribution.exceptions || []).map((code) => (
               <Pill key={code} label={exceptionLabel(code)} color={cc.warnText} background={cc.warnBg} icon="alert-circle" />
             ))}
@@ -69,7 +72,13 @@ export function ContributionRow({ contribution, timezone, method, canReceive, ca
       {open ? (
         <View style={styles.details}>
           <Divider />
-          {!notReceived ? (
+          {missed ? (
+            <AppText variant="bodySmall" color={palette.danger}>
+              {internal
+                ? 'Listed, but not collected from the site before the collection ended.'
+                : 'Listed, but not dropped off before the collection ended.'}
+            </AppText>
+          ) : !notReceived ? (
             <StepTrack
               current={stage}
               steps={[

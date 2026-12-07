@@ -33,7 +33,7 @@ import { useTransparentStatusBar } from '@/hooks/useTransparentStatusBar';
 import { hp, normalize } from '@/utils/responsive';
 import { useSafeBottomPadding } from '@/hooks/useBottomTabPadding';
 import { showSubscriptionRequiredPrompt, canAccessSubscription } from '@/utils/subscriptionAccess';
-import { formatMobileForDisplay } from '@/data/countryCodes';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 import { useAppContext } from '@/store/AppContext';
 import { ConsolidatedPermissionSection } from '@/components/consolidated/ConsolidatedPermissionSection';
 import { isVirtualHqSiteId, pickDefaultSiteId } from '@/utils/defaultHqSite';
@@ -687,7 +687,7 @@ export default function ManageAccessScreen() {
             <View>
               <AppText variant="bodyBold"> {member.firstName} {member.lastName} </AppText>
               <AppText variant="bodySmall">{member.email}</AppText>
-              <AppText variant="bodySmall">{formatMobileForDisplay(member.mobile)}</AppText>
+              <AppText variant="bodySmall">{formatPhoneForDisplay(member.mobile)}</AppText>
               <AppText variant="bodySmall"> Role: {member.role === 'SITE_ADMIN' ? 'Site Admin' : 'Staff'}</AppText>
             </View>
 

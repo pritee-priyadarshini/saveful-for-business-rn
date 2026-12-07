@@ -56,6 +56,7 @@ import {
 } from '@/utils/coordinates';
 import { fetchCurrentLocation } from '@/utils/currentLocation';
 import { hp, normalize, useResponsiveLayout, wp } from '@/utils/responsive';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 /** Phone-capped vertical sizes — tablet must match mobile header/support overlap. */
 const PHONE_HP_CAP = 812;
@@ -85,7 +86,7 @@ function buildProfileForm(
     firstName: authUser?.profile?.user?.firstName || '',
     lastName: authUser?.profile?.user?.lastName || '',
     email: authUser?.profile?.user?.email || '',
-    mobile: authUser?.profile?.user?.phoneNumber || '',
+    mobile: formatPhoneForDisplay(authUser?.profile?.user?.phoneNumber),
     businessName: org?.name || '',
     address: resolveProfileDisplayAddress(authUser?.profile, { preferOrganisation }),
     registration: org?.registrationNumber || '',
@@ -486,12 +487,12 @@ export function ProfileScreen() {
   const sections = [
     {
       key: 'personal',
-      title: 'Personal Details',
+      title: 'Personal details',
       fields: [
         { label: 'First Name', value: formData.firstName, editable: false },
         { label: 'Last Name', value: formData.lastName, editable: false },
         { label: 'Email', value: currentProfile.email || '', editable: false },
-        { label: 'Mobile', value: currentProfile.phone, editable: true },
+        { label: 'Mobile', value: formatPhoneForDisplay(currentProfile.phone) || currentProfile.phone, editable: true },
         { label: 'Password', value: '********', editable: true },
       ],
     },
@@ -502,7 +503,7 @@ export function ProfileScreen() {
     },
     {
       key: 'business',
-      title: isCharity ? 'Charity Details' : isFarmerConsumer ? 'Farm Details' : 'Business Details',
+      title: isCharity ? 'Charity details' : isFarmerConsumer ? 'Farm details' : 'Business details',
       fields: isCollector
         ? [
             { label: 'Name', value: currentProfile.organization, editable: false },
@@ -522,7 +523,7 @@ export function ProfileScreen() {
     },
     {
       key: 'extra',
-      title: 'Extra Info (Branding + Logo)',
+      title: 'Branding & logo',
       fields: [
         { label: 'Branding', value: formData.branding || '—', editable: true },
         { label: 'Logo', value: 'Upload Logo', editable: true, isUpload: true },
@@ -532,7 +533,7 @@ export function ProfileScreen() {
       ? [
         {
           key: 'pickup',
-          title: 'Pickup Preferences',
+          title: 'Pickup preferences',
           fields: [
             {
               label: 'Radius (km)',
@@ -953,7 +954,7 @@ export function ProfileScreen() {
                 })();
               }}
             >
-              <AppText variant="body">Manage billing</AppText>
+              <AppText variant="label">Manage billing</AppText>
               <Ionicons name="chevron-forward" size={18} />
             </Pressable>
           )}
@@ -966,7 +967,7 @@ export function ProfileScreen() {
                 navigation.navigate(isCharity ? 'CharityConnections' : 'Connections')
               }
             >
-              <AppText variant="body">Connections</AppText>
+              <AppText variant="label">Connections</AppText>
               <Ionicons name="people-circle-outline" size={18} />
             </Pressable>
           )}
@@ -976,7 +977,7 @@ export function ProfileScreen() {
               style={styles.linkRow}
               onPress={() => navigation.navigate('CreateSite', { mode: 'site' })}
             >
-              <AppText variant="body">Add Site</AppText>
+              <AppText variant="label">Add site</AppText>
               <Ionicons name="add-circle-outline" size={18} />
             </Pressable>
           ) : null}
@@ -1001,9 +1002,7 @@ export function ProfileScreen() {
                 )
               }
             >
-              <AppText variant="body">
-                Manage Access
-              </AppText>
+              <AppText variant="label">Manage access</AppText>
 
               <Ionicons
                 name="people-outline"
@@ -1019,7 +1018,7 @@ export function ProfileScreen() {
               onPress={() => navigation.navigate('ConsolidatedGroups')}
             >
               {/* Text takes the remaining width so the icon stays in the same column as the rows above. */}
-              <AppText variant="body" style={styles.linkRowLabel}>Consolidated Collection Groups</AppText>
+              <AppText variant="label" style={styles.linkRowLabel}>Consolidated collection groups</AppText>
               <Ionicons name="git-merge-outline" size={18} style={styles.linkRowIcon} />
             </Pressable>
           ) : null}
@@ -1028,14 +1027,14 @@ export function ProfileScreen() {
 
           {isRestaurant ? (
             <Pressable style={styles.linkRow} onPress={() => useWhatsNewStore.getState().open()}>
-              <AppText variant="body" style={styles.linkRowLabel}>What's new</AppText>
+              <AppText variant="label" style={styles.linkRowLabel}>What's new</AppText>
               <Ionicons name="sparkles-outline" size={18} style={styles.linkRowIcon} />
             </Pressable>
           ) : null}
 
           {[
-            { label: 'Privacy Policy', url: 'https://www.saveful.com/privacy-policy' },
-            { label: 'Terms of Service', url: 'https://www.saveful.com/saveful-for-business-terms-conditions' },
+            { label: 'Privacy policy', url: 'https://www.saveful.com/privacy-policy' },
+            { label: 'Terms of service', url: 'https://www.saveful.com/saveful-for-business-terms-conditions' },
             { label: 'FAQ', url: 'https://www.saveful.com/faq#saveful-for-business-faq' },
           ].map((item, index) => (
             <Pressable
@@ -1043,7 +1042,7 @@ export function ProfileScreen() {
               style={styles.linkRow}
               onPress={() => openLink(item.url)}
             >
-              <AppText variant='body'>{item.label}</AppText>
+              <AppText variant='label'>{item.label}</AppText>
               <Ionicons name="open-outline" size={18} />
             </Pressable>
           ))}

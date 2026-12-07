@@ -11,14 +11,14 @@ import type { HandoverMethod } from '@/types/consolidated';
 const OPTIONS: { value: HandoverMethod; title: string; body: string; preview: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   {
     value: 'SITE_DROP_OFF',
-    title: 'Dropped off by sites',
+    title: 'Sites drop off',
     body: 'Each site brings its food to the collection point by the final drop-off deadline.',
     preview: '“Please drop off your food at the collection point by …”',
     icon: 'archive-outline',
   },
   {
     value: 'INTERNAL_COLLECTION',
-    title: 'Collected from sites',
+    title: 'Collect from sites',
     body: 'Your team collects food from each outlet during an internal collection window.',
     preview: '“Your food will be collected from your outlet. Please have it ready by …”',
     icon: 'walk-outline',

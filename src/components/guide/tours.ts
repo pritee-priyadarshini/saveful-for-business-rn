@@ -170,8 +170,8 @@ export const scheduleTour: GuideTour = {
     {
       target: 'schedule.times',
       title: 'The times that matter most',
-      body: 'Sites list food by the deadline, hand it over in the window, and the charity picks it up after that. Each time has to come after the one before it.',
-      tip: 'Leave a short gap between handover ending and pickup starting, so there is time to check the food.',
+      body: 'Start with the charity pickup window. We suggest the drop-off times from it, working backwards: the final drop-off deadline is 30 minutes before pickup starts.',
+      tip: 'Every suggested time can be changed. Once you change one, it stays as you set it.',
     },
     {
       target: 'schedule.sites',
@@ -429,17 +429,12 @@ export const pickupCheckTour: GuideTour = {
     {
       journey: 4,
       title: 'Check the food as you collect it',
-      body: 'This food comes from several sites through one collection point. Record what you took so each site’s impact is right.',
+      body: 'This food comes from several sites through one collection point. Confirming it records each site’s impact.',
     },
     {
       target: 'pickup.summary',
-      title: 'All good? One tap',
-      body: 'If everything is fine, tap Accept all. If nothing was there, tap None was there.',
-    },
-    {
-      target: 'pickup.items',
-      title: 'Account for every kilo',
-      body: 'Split each item’s weight into accepted, not accepted and not available. Tell us why anything wasn’t accepted.',
+      title: 'What you’re collecting',
+      body: 'Every item and its weight, with the total. Check the food against this list.',
     },
     {
       target: 'pickup.confirm',

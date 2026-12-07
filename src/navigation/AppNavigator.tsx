@@ -77,6 +77,7 @@ import { ContributionDetailScreen } from '@/screens/consolidated/ContributionDet
 import { ConsolidatedReportScreen } from '@/screens/consolidated/ConsolidatedReportScreen';
 import { ConsolidatedInvitationsScreen } from '@/screens/consolidated/ConsolidatedInvitationsScreen';
 import { PickupCheckScreen } from '@/screens/charity/PickupCheckScreen';
+import { ReportProblemScreen, type ReportProblemParams } from '@/screens/charity/ReportProblemScreen';
 import { bindConsolidatedPushRefresh } from '@/store/consolidatedStore';
 import {
   setupNotificationOpenedHandler,
@@ -187,6 +188,7 @@ export type RootStackParamList = {
   ConsolidatedReport: { groupId?: number } | undefined;
   ConsolidatedInvitations: undefined;
   PickupCheck: { claimId: number };
+  ReportProblem: ReportProblemParams;
   MakeFoodCount: NavigatorScreenParams<MakeFoodCountStackParamList> | undefined;
 };
 
@@ -566,6 +568,7 @@ export function AppNavigator() {
             <RootStack.Screen name="ConsolidatedReport" component={ConsolidatedReportScreen} />
             <RootStack.Screen name="ConsolidatedInvitations" component={ConsolidatedInvitationsScreen} />
             <RootStack.Screen name="PickupCheck" component={PickupCheckScreen} />
+            <RootStack.Screen name="ReportProblem" component={ReportProblemScreen} />
             {/* Make Food Count: nested stack with its own purple header; also runs in landscape on tablets. */}
             <RootStack.Screen
               name="MakeFoodCount"

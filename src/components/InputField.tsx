@@ -35,6 +35,8 @@ type InputFieldProps = {
   isPassword?: boolean;
   compact?: boolean;
   optional?: boolean;
+  /** Shows "(required)" after the label. */
+  required?: boolean;
   labelVariant?: LabelVariant;
   onFieldFocus?: (field: View) => void;
   keyboardType?: KeyboardTypeOptions;
@@ -58,6 +60,7 @@ export function InputField({
   isPassword,
   compact = false,
   optional = false,
+  required = false,
   labelVariant = 'bodyBold',
   onFieldFocus,
   keyboardType,
@@ -101,7 +104,7 @@ export function InputField({
         ]}
       >
         {label}
-        {optional ? ' (optional)' : ''}
+        {optional ? ' (optional)' : required ? ' (required)' : ''}
       </AppText>
 
       <View style={styles.inputWrapper}>

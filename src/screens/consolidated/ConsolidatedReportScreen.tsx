@@ -72,6 +72,11 @@ export function ConsolidatedReportScreen({ route }: { route?: { params?: { group
   const totals = summary?.totals;
 
   const acceptRate = totals && totals.verifiedKg > 0 ? Math.round((totals.acceptedKg / totals.verifiedKg) * 100) : null;
+  // Verified food a charity hasn't given an outcome for yet (collection not confirmed, or it expired).
+  const awaitingKg = totals
+    ? Math.max(0, Math.round((totals.verifiedKg - totals.acceptedKg - totals.rejectedKg - totals.unavailableKg) * 100) / 100)
+    : 0;
+  const collectionCount = summary?.collectionCount ?? null;
   const maxSite = Math.max(1, ...(summary?.sites || []).map((site) => site.listedKg || 0));
   const maxCategory = Math.max(1, ...(summary?.categories || []).map((row) => row.acceptedKg || 0));
   const reasonLabel = (value: string) => value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ');
@@ -120,6 +125,7 @@ export function ConsolidatedReportScreen({ route }: { route?: { params?: { group
                   { kg: totals.acceptedKg, color: palette.kale },
                   { kg: totals.rejectedKg, color: palette.orange },
                   { kg: totals.unavailableKg, color: '#C9C2B3' },
+                  { kg: awaitingKg, color: AWAITING_COLOR },
                 ].filter((part) => part.kg > 0).map((part, index) => (
                   <View key={index} style={{ flex: part.kg, backgroundColor: part.color }} />
                 ))}
@@ -128,6 +134,7 @@ export function ConsolidatedReportScreen({ route }: { route?: { params?: { group
                 <Legend color={palette.kale} label="Accepted" value={totals.acceptedKg} />
                 <Legend color={palette.orange} label="Not accepted" value={totals.rejectedKg} />
                 <Legend color="#C9C2B3" label="Not available" value={totals.unavailableKg} />
+                {awaitingKg > 0 ? <Legend color={AWAITING_COLOR} label="Awaiting outcome" value={awaitingKg} /> : null}
               </View>
               <Divider />
               <StatGrid>
@@ -135,7 +142,7 @@ export function ConsolidatedReportScreen({ route }: { route?: { params?: { group
                 <Stat label="Verified at the point" value={formatKg(totals.verifiedKg)} unit="kg" icon="shield-checkmark-outline" />
               </StatGrid>
               <AppText variant="meta" color={palette.stone}>
-                Only accepted food counts towards impact, once for the site that gave it.
+                {`${collectionCount != null ? `Across ${collectionCount} ${collectionCount === 1 ? 'collection' : 'collections'}. ` : ''}Food listed by sites, then checked at the collection point, then accepted by the charity. Each figure can be lower than the one before: food not dropped off, not checked yet, or not collected yet. Only accepted food counts towards impact, once for the site that gave it.`}
               </AppText>
             </Surface>
 
@@ -246,11 +253,13 @@ function Legend({ color, label, value }: { color: string; label: string; value: 
   );
 }
 
+const AWAITING_COLOR = '#E6DFC8';
+
 const styles = StyleSheet.create({
   headline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   split: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: cc.muted, gap: 2 },
-  legendRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  legendItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, columnGap: 8 },
+  legendItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minWidth: '28%' },
   screen: { paddingBottom: 40 },
   body: { paddingHorizontal: normalize(16), paddingTop: normalize(4), gap: normalize(12) },
   flex: { flex: 1, minWidth: 0 },

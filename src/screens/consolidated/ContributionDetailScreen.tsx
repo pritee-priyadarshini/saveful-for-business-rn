@@ -21,7 +21,7 @@ import { showConfirmAlert } from '@/store/appAlertStore';
 import { useListingsStore } from '@/store/listingsStore';
 import { palette } from '@/theme/colors';
 import { showErrorAlert, showSuccessAlert } from '@/utils/apiError';
-import { canEditContribution, canHandoverContribution, canWithdrawContribution, formatInTimezone, formatKg, handoverInstruction } from '@/utils/consolidated';
+import { canEditContribution, canHandoverContribution, canWithdrawContribution, formatInTimezone, formatKg, handoverInstruction, missedHandover } from '@/utils/consolidated';
 import type { ContributionDetail, ContributionItem } from '@/types/consolidated';
 
 type DraftItem = { name: string; category: string; qty: string; quantityDescription: string; foodItemId?: number };
@@ -134,10 +134,17 @@ export function ContributionDetailScreen() {
           <Surface style={styles.gap12}>
             <View style={styles.rowBetween}>
               <AppText variant="bodyBold">Progress</AppText>
-              <CollectionStatusBadge status={detail.status} kind="contribution" method={detail.method} />
+              <CollectionStatusBadge status={detail.status} kind="contribution" method={detail.method} collectionStatus={detail.collectionStatus} />
             </View>
             {notReceived ? (
               <Notice tone="danger" icon="close-circle" title="Marked not received at the collection point" body={detail.receipt?.note || null} />
+            ) : missedHandover(detail.status, detail.collectionStatus) ? (
+              <Notice
+                tone="danger"
+                icon="close-circle"
+                title={internal ? 'Not collected from your outlet' : 'Not dropped off'}
+                body="The collection ended before this food reached the collection point."
+              />
             ) : (
               <StepTrack
                 current={stage}

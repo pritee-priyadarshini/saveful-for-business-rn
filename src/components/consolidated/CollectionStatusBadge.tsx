@@ -1,18 +1,21 @@
 import React from 'react';
 
 import { Pill } from '@/components/consolidated/ui';
-import { collectionStatusColors, collectionStatusLabel, contributionStatusLabel } from '@/utils/consolidated';
+import { collectionStatusColors, collectionStatusLabel, contributionStatusLabel, missedHandover } from '@/utils/consolidated';
 import type { HandoverMethod } from '@/types/consolidated';
 
 type Props = {
   status?: string | null;
   kind?: 'collection' | 'contribution';
   method?: HandoverMethod | null;
+  /** For a contribution: the collection's status, so food never handed over reads "Not dropped off". */
+  collectionStatus?: string | null;
 };
 
-export function CollectionStatusBadge({ status, kind = 'collection', method }: Props) {
-  const colors = collectionStatusColors(kind === 'collection' ? status : statusColorKey(status));
-  const label = kind === 'contribution' ? contributionStatusLabel(status, method) : collectionStatusLabel(status);
+export function CollectionStatusBadge({ status, kind = 'collection', method, collectionStatus }: Props) {
+  const missed = kind === 'contribution' && missedHandover(status, collectionStatus);
+  const colors = collectionStatusColors(kind === 'collection' ? status : missed ? 'EXPIRED' : statusColorKey(status));
+  const label = kind === 'contribution' ? contributionStatusLabel(status, method, collectionStatus) : collectionStatusLabel(status);
   return <Pill label={label} color={colors.color} background={colors.background} dot />;
 }
 

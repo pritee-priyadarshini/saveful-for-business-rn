@@ -43,6 +43,7 @@ import { useAuthStore } from '@/store/authStore';
 import { driversService, type SiteDriver } from '@/services/drivers.service';
 import { connectionsService } from '@/services/connections.service';
 import { normalizeAuthProfile } from '@/utils/coordinates';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 type NavigationProp = CompositeNavigationProp<
     BottomTabNavigationProp<CharityTabsParamList, 'Home'>,
@@ -1100,7 +1101,7 @@ export default function MultiCharityManageSitesScreen() {
                                                         Mobile
                                                     </AppText>
                                                     <AppText variant="bodyBold" style={styles.metaValue}>
-                                                        {site.mobile}
+                                                        {formatPhoneForDisplay(site.mobile) || site.mobile}
                                                     </AppText>
                                                 </View>
                                                 {!!site.radiusKm ? (

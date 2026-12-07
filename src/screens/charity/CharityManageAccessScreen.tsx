@@ -32,6 +32,7 @@ import { useTransparentStatusBar } from '@/hooks/useTransparentStatusBar';
 import { showErrorAlert, showSuccessAlert, showTeamMemberAddedAlert } from '@/utils/apiError';
 import { useSafeBottomPadding } from '@/hooks/useBottomTabPadding';
 import { hp, normalize, useResponsiveLayout, wp } from '@/utils/responsive';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 const MIN_PASSWORD_LENGTH = 6;
 const FALLBACK_KEYBOARD_HEIGHT = Platform.OS === 'ios' ? 336 : 280;
@@ -777,7 +778,7 @@ export default function CharityManageAccessScreen() {
                         {member.firstName} {member.lastName}
                       </AppText>
                       <AppText variant="bodySmall">Email: {member.email || '—'}</AppText>
-                      <AppText variant="bodySmall">Phone: {member.mobile || '—'}</AppText>
+                      <AppText variant="bodySmall">Phone: {formatPhoneForDisplay(member.mobile) || '—'}</AppText>
                       <AppText variant="bodySmall">Role: {prettyRole(member.role)}</AppText>
                     </View>
 

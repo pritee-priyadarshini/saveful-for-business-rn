@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, ImageSourcePropType, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { formatPhoneForDisplay, phoneForDialing } from '@/data/countryCodes';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '@/components/AppText';
@@ -48,11 +49,11 @@ async function openDirections(address: string, latitude?: number | null, longitu
 }
 
 async function callPhone(phone: string) {
-  await Linking.openURL(`tel:${phone}`);
+  await Linking.openURL(`tel:${phoneForDialing(phone)}`);
 }
 
 async function messagePhone(phone: string) {
-  await Linking.openURL(`sms:${phone}`);
+  await Linking.openURL(`sms:${phoneForDialing(phone)}`);
 }
 
 function DetailLine({
@@ -152,7 +153,7 @@ export function ClaimPickupDetails({ details }: Props) {
             ) : null}
             {contactPhone ? (
               <AppText variant="bodySmall" style={styles.value}>
-                {contactPhone}
+                {formatPhoneForDisplay(contactPhone)}
               </AppText>
             ) : null}
             {contactPhone ? (

@@ -31,6 +31,8 @@ type Props = {
   onComplete: (id: string, status: 'completed' | 'cancelled') => void;
   selectedId: string | null;
   claimId: number | null;
+  /** The other sites' claims for the same shared collection: one answer covers them all. */
+  extraClaimIds?: number[];
   partnerName?: string;
   items?: Item[];
   /** When opening from YES/NO on the feedback card. */
@@ -48,6 +50,7 @@ export function PostPickupSurveyModal({
   onComplete,
   selectedId,
   claimId,
+  extraClaimIds = [],
   partnerName = 'your partner',
   items = [],
   initialAnswer = null,
@@ -114,11 +117,13 @@ export function PostPickupSurveyModal({
     setSubmitting(true);
     try {
       if (needsPartnerRating) {
-        await claimsService.submitProviderFeedback(claimId, {
-          didCollect: true,
-          rating,
-          ratingNote: comment.trim() || undefined,
-        });
+        for (const id of [claimId, ...extraClaimIds]) {
+          await claimsService.submitProviderFeedback(id, {
+            didCollect: true,
+            rating,
+            ratingNote: comment.trim() || undefined,
+          });
+        }
       }
       if (canRateDriver && driverRating >= 1) {
         await claimsService.rateDriver(claimId, {
@@ -157,10 +162,12 @@ export function PostPickupSurveyModal({
     setSubmitting(true);
     try {
       const note = reason === 'Other' ? otherReason.trim() : reason;
-      await claimsService.submitProviderFeedback(claimId, {
-        didCollect: false,
-        ratingNote: note,
-      });
+      for (const id of [claimId, ...extraClaimIds]) {
+        await claimsService.submitProviderFeedback(id, {
+          didCollect: false,
+          ratingNote: note,
+        });
+      }
       showSuccessAlert('Thanks — we recorded your feedback', 'Done');
       onComplete?.(selectedId || String(claimId), 'cancelled');
       handleClose();

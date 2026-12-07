@@ -163,6 +163,7 @@ export function RestaurantUpdatesScreen() {
   const [needsPartnerRating, setNeedsPartnerRating] = useState(true);
   const [surveyDriverName, setSurveyDriverName] = useState('the driver');
   const [sharedCollectionCount, setSharedCollectionCount] = useState(0);
+  const [selectedExtraClaimIds, setSelectedExtraClaimIds] = useState<number[]>([]);
 
   const loadUpdates = useCallback(
     async (force = false) => {
@@ -331,14 +332,7 @@ export function RestaurantUpdatesScreen() {
           }, item.sharedCollection)}
 
           <View style={[styles.metaStack, adaptive.updateMetaStack]}>
-            {item.location ? (
-              <View style={styles.metaRow}>
-                <Ionicons name="location-outline" size={normalize(13)} color={theme.accent} />
-                <AppText variant="bodySmall" color={palette.stone} style={styles.metaText} numberOfLines={1}>
-                  {item.location}
-                </AppText>
-              </View>
-            ) : null}
+            {/* No address here: it's the charity's, which tells the business nothing useful. */}
             <View style={styles.metaRow}>
               <Ionicons
                 name={item.assigneeLabel === 'Farmer' ? 'person-outline' : 'navigate-circle-outline'}
@@ -475,6 +469,7 @@ export function RestaurantUpdatesScreen() {
   const openProviderSurvey = (item: RestaurantUpdate, answer: 'yes' | 'no' | null = null) => {
     setSelectedId(item.id);
     setSelectedClaimId(item.claimId);
+    setSelectedExtraClaimIds(item.extraClaimIds ?? []);
     setSelectedPartnerName(item.claimerName || 'your partner');
     setCanRateDriver(Boolean(item.canRateDriver));
     setNeedsPartnerRating(Boolean(item.needsProviderFeedback));
@@ -915,6 +910,7 @@ export function RestaurantUpdatesScreen() {
         }}
         selectedId={selectedId}
         claimId={selectedClaimId}
+        extraClaimIds={selectedExtraClaimIds}
         partnerName={selectedPartnerName}
         items={selectedSurveyItems}
         initialAnswer={initialAnswer}

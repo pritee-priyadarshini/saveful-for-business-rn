@@ -66,10 +66,48 @@ export function findCountryByIso(iso: string): CountryCode | undefined {
   return COUNTRY_CODES.find((country) => country.iso === iso);
 }
 
+/**
+ * E.164 from a dial code and what the person typed: `+61` + `0412 228 301` → `+61412228301`.
+ * The national trunk 0 is dropped (never `+610…`), and a number typed with its own
+ * country code is not doubled.
+ */
 export function formatMobileWithCountryCode(dialCode: string, nationalNumber: string): string {
-  const digits = nationalNumber.replace(/\D/g, '');
-  const code = dialCode.startsWith('+') ? dialCode : `+${dialCode}`;
+  const code = (dialCode.startsWith('+') ? dialCode : `+${dialCode}`).replace(/[^+\d]/g, '');
+  const codeDigits = code.slice(1);
+  let digits = nationalNumber.replace(/\D/g, '');
+  if (nationalNumber.trim().startsWith('+') && digits.startsWith(codeDigits)) digits = digits.slice(codeDigits.length);
+  // Italy keeps its leading 0 after the country code; everywhere else it is a trunk prefix.
+  if (codeDigits !== '39') digits = digits.replace(/^0+/, '');
   return `${code}${digits}`;
+}
+
+/** Australian numbers in their usual groups: `0412 228 301`, `02 9123 4567`. */
+function groupAustralian(national: string): string {
+  if (national.length !== 10) return national;
+  if (national.startsWith('04') || national.startsWith('1')) {
+    return `${national.slice(0, 4)} ${national.slice(4, 7)} ${national.slice(7)}`;
+  }
+  return `${national.slice(0, 2)} ${national.slice(2, 6)} ${national.slice(6)}`;
+}
+
+/**
+ * A phone number as people read it: Australian numbers as `0412 228 301` (never with
+ * `+61` and a 0), others without their country code. Fixes numbers saved as `+610…`.
+ */
+export function formatPhoneForDisplay(raw: string | null | undefined): string {
+  const national = formatMobileForDisplay(raw);
+  if (!/^\d+$/.test(national)) return national;
+  const digits = String(raw ?? '').replace(/\D/g, '');
+  const isAustralian = digits.startsWith('61') || (national.startsWith('0') && national.length === 10);
+  return isAustralian ? groupAustralian(national) : national;
+}
+
+/** A number for `tel:` / `sms:` links: E.164 for Australian numbers, else the digits as given. */
+export function phoneForDialing(raw: string | null | undefined): string {
+  const trimmed = String(raw ?? '').trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.startsWith('61') && digits.length >= 10) return `+61${digits.slice(2).replace(/^0+/, '')}`;
+  return trimmed.replace(/[^+\d]/g, '');
 }
 
 /**

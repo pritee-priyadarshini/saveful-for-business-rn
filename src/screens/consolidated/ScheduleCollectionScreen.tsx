@@ -7,6 +7,7 @@ import { AppDateTimePicker, type DateTimePickerEvent } from '@/components/AppDat
 import { AppText } from '@/components/AppText';
 import { ActionButton as Button } from '@/components/consolidated/ui';
 import { InputField } from '@/components/InputField';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 import { Screen } from '@/components/Screen';
 import { StackHeroHeader } from '@/components/StackHeroHeader';
 import { WhiteSelect } from '@/components/WhiteSelect';
@@ -23,16 +24,22 @@ import { useAppContext } from '@/store/AppContext';
 import { showConfirmAlert } from '@/store/appAlertStore';
 import { palette } from '@/theme/colors';
 import { showErrorAlert, showSuccessAlert } from '@/utils/apiError';
-import { formatDateKey, formatHHmmInZone, fromHHmm, timeFieldLabel, toHHmm, todayKey, validateTimes } from '@/utils/consolidated';
+import { formatDateKey, formatHHmmInZone, fromHHmm, suggestTimesFromPickup, timeFieldLabel, toHHmm, todayKey, validateTimes } from '@/utils/consolidated';
 import type { CollectionPoint, ConsolidatedGroup, HandoverMethod, Recurrence, ScheduleTimes } from '@/types/consolidated';
 
-const DEFAULT_TIMES: ScheduleTimes = {
-  submissionsClose: '13:30',
-  handoverStart: '13:40',
-  handoverEnd: '14:00',
+// Defaults follow the same rule as the suggestions: work backwards from the pickup window.
+const DEFAULT_TIMES: ScheduleTimes = suggestTimesFromPickup({
+  submissionsClose: '',
+  handoverStart: '',
+  handoverEnd: '',
   pickupStart: '14:15',
   pickupEnd: '15:15',
-};
+});
+
+function minutesOfDay(hhmm: string): number {
+  const date = fromHHmm(hhmm);
+  return date.getHours() * 60 + date.getMinutes();
+}
 
 export function ScheduleCollectionScreen() {
   useTransparentStatusBar('light');
@@ -56,13 +63,35 @@ export function ScheduleCollectionScreen() {
   const [opensDaysBefore, setOpensDaysBefore] = useState(0);
   const [times, setTimes] = useState<ScheduleTimes>(DEFAULT_TIMES);
   const [contactName, setContactName] = useState([authUser?.firstName, authUser?.lastName].filter(Boolean).join(' '));
-  const [contactPhone, setContactPhone] = useState(String(authUser?.profile?.mobile || authUser?.profile?.phone || ''));
+  const [contactPhone, setContactPhone] = useState(formatPhoneForDisplay(String(authUser?.profile?.mobile || authUser?.profile?.phone || '')));
   const [instructions, setInstructions] = useState('');
   const [suitability, setSuitability] = useState('');
   const [timeError, setTimeError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [picker, setPicker] = useState<keyof ScheduleTimes | null>(null);
   const [pickerDate, setPickerDate] = useState(new Date());
+  // Times someone set by hand. Only new collections get suggested times; edits keep what was saved.
+  const handSet = useRef(new Set<keyof ScheduleTimes>());
+  const suggestTimes = mode === 'create';
+
+  const applyTime = (field: keyof ScheduleTimes, value: string) => {
+    setTimes((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field !== 'pickupStart') {
+        handSet.current.add(field);
+        return next;
+      }
+      if (!suggestTimes) return next;
+      // Moving the pickup start moves its end too (same length), unless Until was set by hand.
+      if (!handSet.current.has('pickupEnd')) {
+        const length = Math.max(15, minutesOfDay(prev.pickupEnd) - minutesOfDay(prev.pickupStart));
+        const end = Math.min(23 * 60 + 59, minutesOfDay(value) + length);
+        next.pickupEnd = `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+      }
+      return suggestTimesFromPickup(next, handSet.current);
+    });
+    setTimeError(null);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +116,7 @@ export function ScheduleCollectionScreen() {
           setOpensDaysBefore(schedule.opensDaysBefore || 0);
           setTimes(schedule.times);
           setContactName(schedule.contactName || contactName);
-          setContactPhone(schedule.contactPhone || contactPhone);
+          setContactPhone(formatPhoneForDisplay(schedule.contactPhone) || contactPhone);
           setInstructions(schedule.instructions || '');
           setSuitability(schedule.suitabilityNotes || '');
           setSiteIds(schedule.participatingSiteIds || []);
@@ -101,7 +130,7 @@ export function ScheduleCollectionScreen() {
           setStatus(collection.status);
           setStartDate(collection.scheduledDate || formatDateKey(collection.times.pickupStartAt, collection.timezone));
           setContactName(collection.contact?.name || '');
-          setContactPhone(collection.contact?.phone || '');
+          setContactPhone(formatPhoneForDisplay(collection.contact?.phone));
           setInstructions(collection.instructions || '');
           setSuitability(collection.suitabilityNotes || '');
           setSiteIds(collection.participatingSiteIds || []);
@@ -293,8 +322,7 @@ export function ScheduleCollectionScreen() {
       const field = picker;
       setPicker(null);
       if (event.type === 'dismissed' || !date) return;
-      setTimes((prev) => ({ ...prev, [field]: toHHmm(date) }));
-      setTimeError(null);
+      applyTime(field, toHHmm(date));
       return;
     }
     if (date) setPickerDate(date);
@@ -369,9 +397,19 @@ export function ScheduleCollectionScreen() {
           {/* 4. Times */}
           <Section
             guideId="schedule.times"
-            title={internal ? 'Food-ready deadline & collection window' : 'Drop-off window & deadline'}
-            caption="Times are in the venue's local time. Tap a time to change it."
+            title={internal ? 'Charity pickup & food-ready times' : 'Charity pickup & drop-off times'}
+            caption={
+              suggestTimes
+                ? 'Set the charity pickup window first. We suggest the other times from it; tap any time to change it. Times are in the site’s local time.'
+                : 'Times are in the site’s local time. Tap a time to change it.'
+            }
           >
+            <AppText variant="bodyBold" style={styles.subLabel}>Charity pickup window</AppText>
+            <View style={styles.tileRow}>
+              <TimeTile icon="car-outline" label="From" value={times.pickupStart} active={picker === 'pickupStart'} onPress={() => openTime('pickupStart')} />
+              <TimeTile icon="car-outline" label="Until" value={times.pickupEnd} active={picker === 'pickupEnd'} onPress={() => openTime('pickupEnd')} />
+            </View>
+            <AppText variant="bodyBold" style={styles.subLabel}>{internal ? 'Sites' : 'Site drop-off'}</AppText>
             <TimeTile
               icon="create-outline"
               label={timeFieldLabel('submissionsClose', method)}
@@ -395,11 +433,6 @@ export function ScheduleCollectionScreen() {
                 onPress={() => openTime('handoverEnd')}
               />
             </View>
-            <AppText variant="bodyBold" style={styles.subLabel}>Charity pickup window</AppText>
-            <View style={styles.tileRow}>
-              <TimeTile icon="car-outline" label="From" value={times.pickupStart} active={picker === 'pickupStart'} onPress={() => openTime('pickupStart')} />
-              <TimeTile icon="car-outline" label="Until" value={times.pickupEnd} active={picker === 'pickupEnd'} onPress={() => openTime('pickupEnd')} />
-            </View>
             {picker ? (
               <View style={styles.pickerWrap}>
                 <AppDateTimePicker mode="time" value={pickerDate} display={Platform.OS === 'ios' ? 'spinner' : 'default'} onChange={onTime} />
@@ -408,9 +441,8 @@ export function ScheduleCollectionScreen() {
                     label="Use this time"
                     size="compact"
                     onPress={() => {
-                      setTimes((prev) => ({ ...prev, [picker]: toHHmm(pickerDate) }));
+                      applyTime(picker, toHHmm(pickerDate));
                       setPicker(null);
-                      setTimeError(null);
                     }}
                   />
                 ) : null}
@@ -458,6 +490,7 @@ export function ScheduleCollectionScreen() {
           >
             <InputField
               label="Food suitability requirements"
+              required
               value={suitability}
               onChangeText={setSuitability}
               multiline

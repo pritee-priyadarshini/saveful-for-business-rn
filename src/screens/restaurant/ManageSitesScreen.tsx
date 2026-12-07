@@ -48,6 +48,7 @@ import { pickDefaultSiteId, getHqOwnerContact, isVirtualHqSiteId, buildVirtualHq
 import { selectCanManageBilling, selectNeedsPlan, useSubscriptionStore } from '@/store/subscriptionStore';
 import { showSubscriptionRequiredPrompt } from '@/utils/subscriptionAccess';
 import { useWhatsNewOnHome } from '@/hooks/useWhatsNewOnHome';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 type NavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<RestaurantTabsParamList, 'Home'>,
@@ -775,7 +776,7 @@ export default function ManageSitesScreen() {
                             Mobile
                           </AppText>
                           <AppText variant="bodyBold" style={styles.metaValue}>
-                            {site.mobile}
+                            {formatPhoneForDisplay(site.mobile) || site.mobile}
                           </AppText>
                         </View>
                       </View>

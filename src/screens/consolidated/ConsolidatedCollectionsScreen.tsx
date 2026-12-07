@@ -220,7 +220,7 @@ function CollectionCard({ row, onPress }: { row: CollectionListItem; onPress: ()
               <ProgressBar value={submitted} total={participating} />
             </View>
             <AppText variant="meta" color={palette.midgray}>
-              {submitted}/{participating} sites
+              {submitted} of {participating} sites listed food
               {row.totals?.verifiedKg != null ? ` · ${formatKg(row.totals.verifiedKg)} kg` : row.totals?.submittedKg ? ` · ${formatKg(row.totals.submittedKg)} kg` : ''}
             </AppText>
           </View>
