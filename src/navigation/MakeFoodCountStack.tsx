@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useUpsellSheetStore } from '@/store/upsellSheetStore';
@@ -8,7 +8,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { MfcHeader } from '@/components/makeFoodCount/MfcHeader';
 import { useModuleGate } from '@/hooks/useModuleGate';
 import { palette } from '@/theme/colors';
-import { MfcSitePicker, type MfcSiteOption } from '@/components/makeFoodCount/MfcSitePicker';
+import { MfcSitePicker } from '@/components/makeFoodCount/MfcSitePicker';
 import { FoodImpactScreen } from '@/screens/makeFoodCount/FoodImpactScreen';
 import { RecentRecordsScreen } from '@/screens/makeFoodCount/RecentRecordsScreen';
 import { RecordScreen } from '@/screens/makeFoodCount/RecordScreen';
@@ -17,9 +17,8 @@ import { SourcesScreen } from '@/screens/makeFoodCount/SourcesScreen';
 import { SummaryScreen } from '@/screens/makeFoodCount/SummaryScreen';
 import { currentUserId, useMakeFoodCountStore } from '@/store/makeFoodCountStore';
 import { useSitesStore } from '@/store/sitesStore';
+import { useMfcRecordsSite, useMfcSiteOptions } from '@/hooks/useMfcSiteOptions';
 import { MFC } from '@/constants/makeFoodCount';
-import { getSiteDisplayName, isSiteScopedImpactUser, profileSiteIds } from '@/utils/impactSites';
-import { useAuthStore } from '@/store/authStore';
 import type { FoodSource } from '@/types/makeFoodCount';
 
 /** App.tsx locks portrait globally; unlock while MFC is open so iPad landscape works (SPEC §5). */
@@ -59,19 +58,7 @@ export type MakeFoodCountStackParamList = {
 };
 
 /** Real sites the user can record for (the virtual head-office placeholder has an id <= 0). */
-export function useMfcSiteOptions(): MfcSiteOption[] {
-  const sites = useSitesStore((state) => state.sites);
-  const authUser = useAuthStore((state) => state.authUser);
-  return useMemo(() => {
-    const all = (sites ?? [])
-      .map((site: any) => ({ id: Number(site?.id), name: getSiteDisplayName(site) }))
-      .filter((site) => Number.isFinite(site.id) && site.id > 0);
-    // Site managers and staff record for their own site only, never the organisation's others.
-    if (!isSiteScopedImpactUser(authUser)) return all;
-    const own = new Set(profileSiteIds(authUser));
-    return all.filter((site) => own.has(site.id));
-  }, [sites, authUser]);
-}
+export { useMfcSiteOptions };
 
 /**
  * Every page is headed "Make Food Count"; the page itself (Food Tracking, Recent
@@ -98,9 +85,15 @@ export function MfcStackHeader({ routeName }: { routeName: string }) {
     useSitesStore.getState().fetchOrganisation().catch(() => undefined);
   }, []);
 
-  const current = (siteId != null ? options.find((site) => site.id === siteId) : null) ?? (options.length === 1 ? options[0] : null);
-  // A record belongs to one site, so the switcher only works until the record exists.
-  const canSwitch = options.length > 1 && recordId == null;
+  const recordsSite = useMfcRecordsSite();
+  // Recent records filters by its own site choice (default site first) and can always switch;
+  // every other page shows the draft's site, which is fixed once the record exists.
+  const isRecordsList = routeName === 'MfcRecentRecords';
+  const shownSiteId = isRecordsList ? recordsSite.siteId : siteId;
+  const current =
+    (shownSiteId != null ? options.find((site) => site.id === shownSiteId) : null) ??
+    (options.length === 1 ? options[0] : null);
+  const canSwitch = options.length > 1 && (isRecordsList || recordId == null);
   const siteName = current?.name ?? (canSwitch ? 'Choose site' : null);
 
   return (
@@ -115,8 +108,9 @@ export function MfcStackHeader({ routeName }: { routeName: string }) {
         sites={options}
         selectedId={current?.id ?? null}
         onSelect={(id) => {
+          if (isRecordsList) recordsSite.setSiteId(id);
           // The choice belongs to this account: another account signing in on this phone won't inherit it.
-          useMakeFoodCountStore.setState({ siteId: id, ownerUserId: currentUserId() });
+          else useMakeFoodCountStore.setState({ siteId: id, ownerUserId: currentUserId() });
           setPickerOpen(false);
         }}
         onClose={() => setPickerOpen(false)}

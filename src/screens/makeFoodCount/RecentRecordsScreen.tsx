@@ -16,7 +16,7 @@ import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { showConfirmAlert } from '@/store/appAlertStore';
 import { makeFoodCountService, readMfcError } from '@/services/makeFoodCount.service';
 import { useMakeFoodCountStore } from '@/store/makeFoodCountStore';
-import { useSitesStore } from '@/store/sitesStore';
+import { useMfcRecordsSite } from '@/hooks/useMfcSiteOptions';
 import type { FoodRecord } from '@/types/makeFoodCount';
 import { formatKg, MFC_SOURCE_LABELS } from '@/utils/makeFoodCountSummary';
 import { normalize, useResponsiveLayout } from '@/utils/responsive';
@@ -26,6 +26,7 @@ const PAGE_SIZE = 20;
 function sourcesLabel(record: FoodRecord): string {
   return record.sources.map((source) => MFC_SOURCE_LABELS[source]).join(', ');
 }
+
 
 /** "Today", "Yesterday", "4 Dec", or "4 Dec 2025" outside this year. */
 function dayLabel(date: Date): string {
@@ -64,9 +65,9 @@ export function RecentRecordsScreen() {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { submitting, withLock } = useSubmitLock();
 
-  const draftSiteId = useMakeFoodCountStore((state) => state.siteId);
-  const sites = useSitesStore((state) => state.sites);
-  const siteId = draftSiteId ?? (sites.length === 1 && Number(sites[0]?.id) > 0 ? Number(sites[0].id) : undefined);
+  // The site picked in the header (default site first), not the open draft's site:
+  // opening a record must not change which site's records are listed.
+  const { siteId } = useMfcRecordsSite();
 
   const [records, setRecords] = useState<FoodRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -78,7 +79,7 @@ export function RecentRecordsScreen() {
     setLoading(true);
     setError(null);
     try {
-      const page = await makeFoodCountService.listRecords({ siteId, limit: PAGE_SIZE });
+      const page = await makeFoodCountService.listRecords({ siteId: siteId ?? undefined, limit: PAGE_SIZE });
       setRecords(page.items);
       setNextCursor(page.nextCursor);
     } catch (e) {
@@ -98,7 +99,7 @@ export function RecentRecordsScreen() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await makeFoodCountService.listRecords({ siteId, limit: PAGE_SIZE, cursor: nextCursor });
+      const page = await makeFoodCountService.listRecords({ siteId: siteId ?? undefined, limit: PAGE_SIZE, cursor: nextCursor });
       setRecords((current) => [...current, ...page.items.filter((item) => !current.some((row) => row.id === item.id))]);
       setNextCursor(page.nextCursor);
     } catch (e) {
@@ -348,7 +349,15 @@ function DraftCard({
 
 // ─── Saved: amount, sources, day; opens the read-only summary ───────────────
 
-function SavedRow({ record, opening, onOpen }: { record: FoodRecord; opening: boolean; onOpen: () => void }) {
+function SavedRow({
+  record,
+  opening,
+  onOpen,
+}: {
+  record: FoodRecord;
+  opening: boolean;
+  onOpen: () => void;
+}) {
   const totalKg = record.totals?.totalKg ?? 0;
   const sources = sourcesLabel(record);
   const day = savedOnLabel(record.recordedAt);
