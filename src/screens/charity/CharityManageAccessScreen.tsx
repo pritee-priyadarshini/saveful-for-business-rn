@@ -364,7 +364,7 @@ export default function CharityManageAccessScreen() {
       firstName: member.firstName ?? '',
       lastName: member.lastName ?? '',
       email: member.email ?? '',
-      mobile: member.mobile ?? '',
+      mobile: formatPhoneForDisplay(member.mobile),
       password: '',
       confirmPassword: '',
       role: mapApiRoleToUI(member.role),

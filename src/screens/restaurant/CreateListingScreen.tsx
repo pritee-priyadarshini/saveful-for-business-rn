@@ -70,6 +70,7 @@ import { toListingIconKey } from '@/components/makeFoodCount/MfcArt';
 import { GroupedFoodRows } from '@/components/listing/GroupedFoodRows';
 import { FoodQuantityRow, PEOPLE_FOOD_THEME } from '@/components/listing/FoodQuantityRow';
 import { expandGroupedSeeds, PEOPLE_FOOD_SEEDS, placeMfcLines, type GroupableFoodRow } from '@/constants/listingFoodCatalogue';
+import { defaultPickupFrom, defaultPickupTo, pickupToAfterFromChange } from '@/utils/pickupWindow';
 
 type Step = 1 | 2 | 3;
 type PickerTarget = 'bestBefore' | 'bestBeforeTime' | 'from' | 'to' | null;
@@ -390,8 +391,8 @@ export function CreateListingScreen({ navigation, route }: any) {
       target === 'bestBefore' || target === 'bestBeforeTime'
         ? bestBeforeDate || new Date()
         : target === 'from'
-          ? pickupFromDate || new Date()
-          : pickupToDate || new Date();
+          ? pickupFromDate || defaultPickupFrom()
+          : pickupToDate || defaultPickupTo(pickupFromDate);
 
     setPickerTarget(target);
     setPickerValue(initial);
@@ -435,6 +436,8 @@ export function CreateListingScreen({ navigation, route }: any) {
     }
     if (target === 'from') {
       setPickupFromDate(value);
+      const followTo = pickupToAfterFromChange(value, pickupToDate);
+      if (followTo) setPickupToDate(followTo);
       setStepErrors((prev) => ({ ...prev, pickupFrom: undefined }));
     }
     if (target === 'to') {
@@ -466,7 +469,7 @@ export function CreateListingScreen({ navigation, route }: any) {
 
     if (pickerMode === 'date') {
       const datePart = new Date(selectedDate);
-      const timePart = pickerTarget === 'from' ? pickupFromDate || new Date() : pickupToDate || new Date();
+      const timePart = pickerTarget === 'from' ? pickupFromDate || defaultPickupFrom() : pickupToDate || defaultPickupTo(pickupFromDate);
 
       datePart.setHours(timePart.getHours());
       datePart.setMinutes(timePart.getMinutes());

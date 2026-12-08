@@ -37,6 +37,7 @@ import type {
   ReportProblemPayload,
 } from '@/types/consolidated';
 import { DECLARATION_FALLBACK } from '@/utils/consolidated';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -163,7 +164,7 @@ function normalizeGroup(value: unknown): ConsolidatedGroup {
       id: num(host.id ?? record.hostSiteId),
       name: str(host.name || host.siteName || host.organisationName, 'Host site'),
       contactName: host.contactName == null ? null : str(host.contactName),
-      contactMobile: host.contactMobile == null ? null : str(host.contactMobile),
+      contactMobile: host.contactMobile == null ? null : formatPhoneForDisplay(str(host.contactMobile)),
     },
     timezone: str(record.timezone, 'Australia/Melbourne'),
     points: asArray(record.points ?? record.collectionPoints).map(point),
@@ -437,7 +438,7 @@ function normalizeSchedule(value: unknown): ConsolidatedSchedule {
       pickupEnd: str(times.pickupEnd, '15:00'),
     },
     contactName: str(nested.contactName),
-    contactPhone: str(nested.contactPhone),
+    contactPhone: formatPhoneForDisplay(str(nested.contactPhone)),
     instructions: nested.instructions == null ? null : str(nested.instructions),
     suitabilityNotes: str(nested.suitabilityNotes),
     participatingSiteIds: Array.isArray(nested.participatingSiteIds)

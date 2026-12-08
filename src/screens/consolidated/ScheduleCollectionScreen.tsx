@@ -178,7 +178,7 @@ export function ScheduleCollectionScreen() {
     if (mode !== 'create' || contactTouched.current || !group) return;
     const host = group.hostSite;
     if (host.contactName?.trim()) setContactName(host.contactName.trim());
-    if (host.contactMobile?.trim()) setContactPhone(host.contactMobile.trim());
+    if (host.contactMobile?.trim()) setContactPhone(formatPhoneForDisplay(host.contactMobile));
   }, [group, mode]);
   const points = useMemo(() => (group?.points || []).filter((point) => point.isActive !== false), [group]);
   // Invited sites take part only once they accept (Canva CM1).

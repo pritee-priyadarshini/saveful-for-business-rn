@@ -57,6 +57,7 @@ import { buildFormShellStyles, formColumnWidth } from '@/utils/dashboardAdaptive
 import { GroupedFoodRows } from '@/components/listing/GroupedFoodRows';
 import { FARM_FOOD_THEME, FoodQuantityRow, PEOPLE_FOOD_THEME } from '@/components/listing/FoodQuantityRow';
 import { expandGroupedSeeds, PEOPLE_FOOD_SEEDS, type GroupableFoodRow } from '@/constants/listingFoodCatalogue';
+import { defaultPickupFrom, defaultPickupTo, pickupToAfterFromChange } from '@/utils/pickupWindow';
 
 
 type Step = 1 | 2 | 3;
@@ -301,8 +302,8 @@ function EditPeopleListingForm({
       target === 'bestBefore' || target === 'bestBeforeTime'
         ? bestBeforeDate || new Date()
         : target === 'from'
-          ? pickupFromDate || new Date()
-          : pickupToDate || new Date();
+          ? pickupFromDate || defaultPickupFrom()
+          : pickupToDate || defaultPickupTo(pickupFromDate);
 
     setPickerTarget(target);
     setPickerValue(initial);
@@ -341,7 +342,11 @@ function EditPeopleListingForm({
       setBestBeforeDate(base);
       setBestBeforeTimeSet(true);
     }
-    if (target === 'from') setPickupFromDate(value);
+    if (target === 'from') {
+      setPickupFromDate(value);
+      const followTo = pickupToAfterFromChange(value, pickupToDate);
+      if (followTo) setPickupToDate(followTo);
+    }
     if (target === 'to') setPickupToDate(value);
   };
 
@@ -368,7 +373,7 @@ function EditPeopleListingForm({
 
     if (pickerMode === 'date') {
       const datePart = new Date(selectedDate);
-      const timePart = pickerTarget === 'from' ? pickupFromDate || new Date() : pickupToDate || new Date();
+      const timePart = pickerTarget === 'from' ? pickupFromDate || defaultPickupFrom() : pickupToDate || defaultPickupTo(pickupFromDate);
 
       datePart.setHours(timePart.getHours());
       datePart.setMinutes(timePart.getMinutes());
@@ -1218,8 +1223,8 @@ function EditFarmListingForm({
       target === 'bestBefore'
         ? bestBeforeDate || new Date()
         : target === 'from'
-          ? pickupFromDate || new Date()
-          : pickupToDate || new Date();
+          ? pickupFromDate || defaultPickupFrom()
+          : pickupToDate || defaultPickupTo(pickupFromDate);
 
     setPickerTarget(target);
     setPickerValue(initial);
@@ -1235,7 +1240,11 @@ function EditFarmListingForm({
 
   const applySelectedDate = (target: Exclude<PickerTarget, null>, value: Date) => {
     if (target === 'bestBefore') setBestBeforeDate(value);
-    if (target === 'from') setPickupFromDate(value);
+    if (target === 'from') {
+      setPickupFromDate(value);
+      const followTo = pickupToAfterFromChange(value, pickupToDate);
+      if (followTo) setPickupToDate(followTo);
+    }
     if (target === 'to') setPickupToDate(value);
   };
 
@@ -1258,7 +1267,7 @@ function EditFarmListingForm({
     if (pickerMode === 'date') {
       const datePart = new Date(selectedDate);
       const timePart =
-        pickerTarget === 'from' ? pickupFromDate || new Date() : pickupToDate || new Date();
+        pickerTarget === 'from' ? pickupFromDate || defaultPickupFrom() : pickupToDate || defaultPickupTo(pickupFromDate);
       datePart.setHours(timePart.getHours());
       datePart.setMinutes(timePart.getMinutes());
       setPickerValue(datePart);

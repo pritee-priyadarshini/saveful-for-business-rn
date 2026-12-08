@@ -37,6 +37,7 @@ import {
   mapEnterpriseLocationBand,
 } from '@/utils/billingHelpers';
 import { showErrorAlert } from '@/utils/apiError';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 const ACCENT = palette.kale;
 const FIELD_BORDER = '#D6D6D0';
@@ -181,7 +182,7 @@ export function EnterpriseConsultScreen() {
       lastName,
       businessName: org?.name?.trim() || currentProfile.organization || '',
       businessType: venueType,
-      mobile: user?.phoneNumber?.trim() || currentProfile.phone || '',
+      mobile: formatPhoneForDisplay(user?.phoneNumber?.trim() || currentProfile.phone || ''),
     };
   }, [authUser, currentProfile]);
 

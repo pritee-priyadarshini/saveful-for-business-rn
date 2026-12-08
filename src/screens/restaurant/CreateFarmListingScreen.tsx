@@ -63,6 +63,7 @@ import { toListingIconKey } from '@/components/makeFoodCount/MfcArt';
 import { GroupedFoodRows } from '@/components/listing/GroupedFoodRows';
 import { FARM_FOOD_THEME, FoodQuantityRow } from '@/components/listing/FoodQuantityRow';
 import { placeMfcLines, type GroupableFoodRow } from '@/constants/listingFoodCatalogue';
+import { defaultPickupFrom, defaultPickupTo, pickupToAfterFromChange } from '@/utils/pickupWindow';
 
 const STORAGE_COLS = 4;
 const CONTAMINANT_COLS = 3;
@@ -351,8 +352,8 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
       target === 'bestBefore'
         ? bestBeforeDate || new Date()
         : target === 'from'
-          ? pickupFromDate || new Date()
-          : pickupToDate || new Date();
+          ? pickupFromDate || defaultPickupFrom()
+          : pickupToDate || defaultPickupTo(pickupFromDate);
 
     setPickerTarget(target);
     setPickerValue(initial);
@@ -373,6 +374,8 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
     }
     if (target === 'from') {
       setPickupFromDate(value);
+      const followTo = pickupToAfterFromChange(value, pickupToDate);
+      if (followTo) setPickupToDate(followTo);
       setStepErrors((prev) => ({ ...prev, pickupFrom: undefined }));
     }
     if (target === 'to') {
@@ -400,7 +403,7 @@ export function CreateFarmListingScreen({ navigation, route }: any) {
     if (pickerMode === 'date') {
       const datePart = new Date(selectedDate);
       const timePart =
-        pickerTarget === 'from' ? pickupFromDate || new Date() : pickupToDate || new Date();
+        pickerTarget === 'from' ? pickupFromDate || defaultPickupFrom() : pickupToDate || defaultPickupTo(pickupFromDate);
       datePart.setHours(timePart.getHours());
       datePart.setMinutes(timePart.getMinutes());
       setPickerValue(datePart);

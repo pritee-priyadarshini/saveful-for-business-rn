@@ -4,6 +4,7 @@ import {
   getListingAudience,
 } from '@/utils/foodListing';
 import { parseStarRating } from '@/utils/rating';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 export type UpdateAudience = 'people' | 'animals';
 export type UpdateSection = 'TODAY' | 'YESTERDAY' | 'EARLIER';
@@ -250,8 +251,8 @@ export function mapListingsToRestaurantUpdates(listings: any[]): RestaurantUpdat
           pickupTo: listing?.pickupByTime || listing?.pickupTo || null,
           quantityKg,
           items: claimItems(claim, listing),
-          claimerPhone: claim?.claimantSite?.contactMobile || null,
-          assigneePhone: pickup?.driver?.phoneNumber || claim?.claimantSite?.contactMobile || null,
+          claimerPhone: formatPhoneForDisplay(claim?.claimantSite?.contactMobile) || null,
+          assigneePhone: formatPhoneForDisplay(pickup?.driver?.phoneNumber || claim?.claimantSite?.contactMobile) || null,
           collectedDate: claim?.collectedAt || pickup?.collectedAt || null,
           mealsCreated: estimateMealsSaved(quantityKg),
           co2Avoided: estimateCo2AvoidedKg(quantityKg),
@@ -280,8 +281,8 @@ export function mapListingsToRestaurantUpdates(listings: any[]): RestaurantUpdat
         pickupTo: listing?.pickupByTime || listing?.pickupTo || null,
         quantityKg,
         items: claimItems(claim, listing),
-        claimerPhone: claim?.claimantSite?.contactMobile || null,
-        assigneePhone: pickup?.driver?.phoneNumber || claim?.claimantSite?.contactMobile || null,
+        claimerPhone: formatPhoneForDisplay(claim?.claimantSite?.contactMobile) || null,
+        assigneePhone: formatPhoneForDisplay(pickup?.driver?.phoneNumber || claim?.claimantSite?.contactMobile) || null,
         collectedDate: claim?.collectedAt || pickup?.collectedAt || null,
         mealsCreated: estimateMealsSaved(quantityKg),
         co2Avoided: estimateCo2AvoidedKg(quantityKg),

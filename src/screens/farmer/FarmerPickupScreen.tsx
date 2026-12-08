@@ -567,12 +567,6 @@ export default function FarmerPickupScreen({ navigation }: any) {
 
                 <AppText variant="bodyBold">Total Quantity: {modalTotals.totalAvailable} kg</AppText>
                 <AppText variant="bodyBold">Total Claimed: {modalTotals.totalClaimed} kg</AppText>
-
-                {selectedPickup.instructions ? (
-                  <AppText variant="bodySmall" style={styles.modalInstructions}>
-                    Instructions: {selectedPickup.instructions}
-                  </AppText>
-                ) : null}
               </>
             ) : null}
           </View>
@@ -876,10 +870,6 @@ const styles = StyleSheet.create({
   modalCol: {
     flex: 1,
     textAlign: 'center',
-    textTransform: 'none',
-  },
-  modalInstructions: {
-    color: palette.midgray,
     textTransform: 'none',
   },
 });

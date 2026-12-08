@@ -322,7 +322,7 @@ export default function MultiCharityManageSitesScreen() {
                         name:
                             [member.firstName, member.lastName].filter(Boolean).join(' ').trim() ||
                             'Driver',
-                        phone: member.mobile || '',
+                        phone: formatPhoneForDisplay(member.mobile),
                         online: false,
                         vehicleType: null,
                         lat: null,

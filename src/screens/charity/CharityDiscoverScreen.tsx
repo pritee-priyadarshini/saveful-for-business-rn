@@ -38,6 +38,7 @@ import { normalizeAuthProfile } from '@/utils/coordinates';
 
 import { palette } from '../../theme/colors';
 import { hp, normalize, wp } from '@/utils/responsive';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 type DiscoverListing = ReturnType<typeof mapDiscoverListing>;
 type HomeTab = 'list' | 'drivers';
@@ -187,7 +188,7 @@ export function CharityDiscoverScreen() {
           return {
             id: member.id,
             name: [member.firstName, member.lastName].filter(Boolean).join(' ').trim() || 'Driver',
-            phone: member.mobile || '',
+            phone: formatPhoneForDisplay(member.mobile),
             online: false,
             vehicleType: null,
             lat: null,

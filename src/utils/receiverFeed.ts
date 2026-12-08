@@ -13,6 +13,7 @@ import {
 import { parseStarRating } from '@/utils/rating';
 import { formatListingDateTime } from '@/utils/dateFormat';
 import { storageLabelsOf } from '@/constants/listingConditionIcons';
+import { formatPhoneForDisplay } from '@/data/countryCodes';
 
 /** How the food must be handled, from the listing, so the collector knows before they arrive. */
 export type FoodHandlingDetails = {
@@ -309,11 +310,7 @@ function driverName(claim: any): string | null {
 
 function driverPhone(claim: any): string | null {
   const pickup = pickDriverPickup(claim);
-  return (
-    pickup?.driver?.phoneNumber ||
-    claim?.claimantSite?.contactMobile ||
-    null
-  );
+  return formatPhoneForDisplay(pickup?.driver?.phoneNumber || claim?.claimantSite?.contactMobile) || null;
 }
 
 function driverRoleLabel(claim: any): string {
@@ -375,12 +372,13 @@ function listingPickupContact(listing: any) {
     ...listingPickupCoordinates(listing),
     pickupAddress: address || listing?.pickupAddress || site.address || '',
     contactName: site.contactName || org.contactName || '',
-    contactPhone:
+    contactPhone: formatPhoneForDisplay(
       site.contactMobile ||
       site.contactPhone ||
       site.phoneNumber ||
       org.contactMobile ||
       '',
+    ),
     collectionNotes:
       listing?.collectionNotes ||
       listing?.collectionInstructions ||
